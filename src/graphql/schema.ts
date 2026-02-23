@@ -1,20 +1,26 @@
-import { userTypeDefs } from '../modules/users/user.schema';
-import { userResolvers } from '../modules/users/user.resolvers';
+import merge from "lodash.merge";
 
-import { checklistTypeDefs } from '../modules/checklists/checklist.schema';
-import { checklistResolvers } from '../modules/checklists/checklist.resolvers';
+import { userTypeDefs } from "../modules/users/user.schema";
+import { userResolvers } from "../modules/users/user.resolvers";
 
-import { actionTypeDefs } from '../modules/actions/action.schema';
-import { actionResolvers } from '../modules/actions/action.resolvers';
+import { checklistsTypeDefs } from "../modules/checklists/checklist.schema";
+import { checklistsResolvers } from "../modules/checklists/checklists.resolvers";
 
-import { dashboardTypeDefs } from '../modules/dashboard/dashboard.schema';
-import { dashboardResolvers } from '../modules/dashboard/dashboard.resolvers';
+import { actionTypeDefs } from "../modules/actions/action.schema";
+import { actionResolvers } from "../modules/actions/action.resolvers";
 
-import { produccionTypeDefs } from './produccion.schema';
-import { produccionResolvers } from './produccion.resolvers';
+import { dashboardTypeDefs } from "../modules/dashboard/dashboard.schema";
+import { dashboardResolvers } from "../modules/dashboard/dashboard.resolvers";
 
-import { planningTypeDefs } from '../modules/planning/planning.schema';
-import { planningResolvers } from '../modules/planning/planning.resolvers';
+import { produccionTypeDefs } from "./produccion.schema";
+import { produccionResolvers } from "./produccion.resolvers";
+
+import { planningTypeDefs } from "../modules/planning/planning.schema";
+import { planningResolvers } from "../modules/planning/planning.resolvers";
+
+// ✅ NUEVO: asistente
+import { asistenteTypeDefs } from "../modules/asistente/asistente.schema";
+import { asistenteResolvers } from "../modules/asistente/asistente.resolvers";
 
 
 const baseTypeDefs = `#graphql
@@ -29,27 +35,30 @@ const baseTypeDefs = `#graphql
 
 const baseResolvers = {
   Query: {
-    hello: () => 'Hola desde Mini TES GraphQL',
+    hello: () => "Hola desde Mini TES GraphQL",
   },
 };
 
 export const typeDefs = [
   baseTypeDefs,
   userTypeDefs,
-  checklistTypeDefs,
+  checklistsTypeDefs,
   actionTypeDefs,
   dashboardTypeDefs,
   produccionTypeDefs,
-  planningTypeDefs, // ✅
+  planningTypeDefs,
+  asistenteTypeDefs, // ✅
 ];
 
-export const resolvers = [
+// ✅ Apollo “feliz”: un solo objeto
+export const resolvers = merge(
+  {},
   baseResolvers,
   userResolvers,
-  checklistResolvers,
+  checklistsResolvers,
   actionResolvers,
   dashboardResolvers,
   produccionResolvers,
-  planningResolvers, // ✅
-];
-
+  planningResolvers,
+  asistenteResolvers, // ✅
+);

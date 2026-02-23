@@ -5,7 +5,10 @@
   "main": "index.js",
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
+    "worker:cc": "ts-node-dev --respawn --transpile-only worker-cc.ts",
     "seed:mongo:excels": "ts-node scripts/seed_mongo_from_excels.ts",
+    "chat:cc": "ts-node scripts/cc-chat.ts",
+    "chat:cc:e2e": "ts-node scripts/cc-chat-e2e.ts",
     "build": "tsc",
     "start": "node dist/server.js"
   },
@@ -17,19 +20,26 @@
     "@apollo/server": "^5.2.0",
     "@as-integrations/express5": "^1.1.2",
     "body-parser": "^2.2.1",
+    "bullmq": "^5.66.6",
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
     "express": "^5.2.1",
     "fast-glob": "^3.3.3",
     "graphql": "^16.12.0",
     "graphql-tag": "^2.12.6",
+    "lodash.merge": "^4.6.2",
+    "luxon": "^3.7.2",
     "mongodb": "^7.0.0",
     "mongoose": "^9.0.0",
-    "xlsx": "^0.18.5"
+    "openai": "^6.16.0",
+    "xlsx": "^0.18.5",
+    "zod": "^4.3.6"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
+    "@types/lodash.merge": "^4.6.9",
+    "@types/luxon": "^3.7.1",
     "@types/mongoose": "^5.11.96",
     "@types/node": "^24.10.4",
     "ts-node": "^10.9.2",

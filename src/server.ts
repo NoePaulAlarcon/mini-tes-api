@@ -1,72 +1,68 @@
-import express, { Request, Response } from 'express';
-import http from 'http';
-import cors from 'cors';
+import "dotenv/config";
 
-import { PORT } from './config/env';
-import { connectDB } from './config/db';
+import express, { Request, Response } from "express";
+import http from "http";
+import cors from "cors";
 
-import { ApolloServer } from '@apollo/server';
-import { ApolloServerPluginDrainHttpServer } from '@apollo/server/plugin/drainHttpServer';
-// ⬇️ NUEVO import: integración para Express 5
-import { expressMiddleware } from '@as-integrations/express5';
+import { PORT } from "./config/env";
+import { connectDB } from "./config/db";
 
-import { typeDefs, resolvers } from './graphql/schema';
+import { ApolloServer } from "@apollo/server";
+import { ApolloServerPluginDrainHttpServer } from "@apollo/server/plugin/drainHttpServer";
+import { expressMiddleware } from "@as-integrations/express5";
 
+import { typeDefs, resolvers } from "./graphql/schema";
+import { ccDemoRouter } from "./modules/customerCare";
+import { realtimeRouter } from "./routes/realtime";
 
 async function startServer() {
-  // 1) Conectar a la base de datos
-  await connectDB();
+  const db = await connectDB();
 
-  // 2) Crear app de Express y servidor HTTP
   const app = express();
   const httpServer = http.createServer(app);
 
-  // 3) Middleware global para JSON
-  app.use(express.json());
+  (app.locals as any).db = db;
 
-  // 4) Endpoint de salud
-  app.get('/health', (req: Request, res: Response) => {
+  // ✅ middleware global (aplica a /demo y /realtime también)
+  app.use(cors());
+  app.use(express.json());
+  app.use(express.urlencoded({ extended: true }));
+
+  app.use(realtimeRouter);
+
+  app.get("/health", (req: Request, res: Response) => {
     res.json({
-      status: 'ok',
-      service: 'mini-tes-api',
-      timestamp: new Date().toISOString()
+      status: "ok",
+      service: "mini-tes-api",
+      timestamp: new Date().toISOString(),
     });
   });
 
-  // 5) Instanciar Apollo Server
   const apolloServer = new ApolloServer({
     typeDefs,
     resolvers,
     plugins: [ApolloServerPluginDrainHttpServer({ httpServer })],
   });
 
-  // 6) Arrancar Apollo
   await apolloServer.start();
 
-  // 7) Montar middleware de GraphQL en /graphql
   app.use(
-    '/graphql',
-    cors(),
-    express.json(), // parser de JSON para esa ruta
+    "/graphql",
     expressMiddleware(apolloServer, {
-      context: async ({ req }) => {
-        // Aquí luego meteremos usuario, auth, etc.
-        return {};
-      },
-    }),
+      context: async ({ req }) => ({
+        db: req.app.locals.db,
+        req,
+      }),
+    })
   );
 
-  // 8) Levantar servidor HTTP
-  await new Promise<void>((resolve) =>
-    httpServer.listen({ port: PORT }, resolve),
-  );
+  app.use("/demo", ccDemoRouter);
 
-  console.log(`Mini TES API escuchando en http://localhost:${PORT}`);
-  console.log(`GraphQL disponible en http://localhost:${PORT}/graphql`);
+  await new Promise<void>((resolve) => {
+    httpServer.listen({ port: PORT }, resolve);
+  });
+
+  console.log(`Mini TES API en http://localhost:${PORT}`);
 }
 
-// Ejecutar arranque
-startServer().catch((err) => {
-  console.error('Error al iniciar el servidor:', err);
-});
-
+startServer().catch((err) => console.error(err));

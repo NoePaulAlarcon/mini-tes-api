@@ -1,0 +1,89 @@
+{\rtf1\ansi\ansicpg1252\cocoartf2867
+\cocoatextscaling0\cocoaplatform0{\fonttbl\f0\fswiss\fcharset0 Helvetica;}
+{\colortbl;\red255\green255\blue255;}
+{\*\expandedcolortbl;;}
+\margl1440\margr1440\vieww11520\viewh8400\viewkind0
+\pard\tx566\tx1133\tx1700\tx2267\tx2834\tx3401\tx3968\tx4535\tx5102\tx5669\tx6236\tx6803\pardirnatural\partightenfactor0
+
+\f0\fs24 \cf0 # Atenea Customer Care \'97 Arquitectura (v9)\
+\
+## Objetivo\
+Atenea debe responder como asesor humano en WhatsApp/Zendesk:\
+- Redacci\'f3n 100% generativa (sin copy/paste de plantillas)\
+- Protocolos estrictos (garant\'eda, centros de servicio, datos requeridos, etc.)\
+- Tolerancia a interrupciones (preguntas en medio del intake)\
+- Escalable (hoy: garant\'edas + manuales + FAQ; ma\'f1ana: refacciones, facturaci\'f3n, pedidos, etc.)\
+\
+## Principio de dise\'f1o (conservador y robusto)\
+Separaci\'f3n estricta:\
+- **Planner (LLM)**: interpreta el mensaje y redacta (natural), extrae datos (updates)\
+- **Executor (determinista)**: aplica updates, valida faltantes, evita violaciones de protocolo, decide ticket/handoff\
+\
+Esto da \'93humano en texto\'94 + \'93empresa en cumplimiento\'94.\
+\
+## Archivos clave\
+### Contratos\
+- `src/modules/customerCare/bot/contracts.ts`\
+  - ConversationState: state (FAQ/INTAKE/CONFIRM), lockMode (BOT/HUMAN), fields, missing, turnCount\
+  - BotAction: reply / ask / ticket_ready / handoff_human\
+\
+### Motor de conversaci\'f3n\
+- `src/modules/customerCare/bot/ccBotCore.ts`\
+  - Orquesta: extracci\'f3n b\'e1sica, lookup de manual, lookup KB, llamada al planner, ejecuci\'f3n del plan.\
+  - Idealmente: NO debe contener textos finales fijos; solo flags/estado.\
+\
+### Planner (LLM)\
+- `src/modules/customerCare/bot/ccPlanner.ts`\
+  - `llmPlanCc()` genera un plan estructurado:\
+    - intent\
+    - reply (texto final)\
+    - updates (datos extra\'eddos)\
+    - createTicket / handoffReason\
+\
+### Executor (polic\'eda)\
+- `src/modules/customerCare/bot/ccExecutor.ts`\
+  - Aplica updates a fields\
+  - Recalcula missing\
+  - Gate de ticket: solo crea si missing == 0\
+  - Interruption handler: si estaba en INTAKE y el cliente pregunt\'f3 otra cosa, contesta y retoma lo faltante\
+  - Limpia men\'fas numerados y aplica tokens permitidos\
+\
+### KB (FAQ)\
+- `src/modules/customerCare/kb/kb.repo.ts` + `kb.data.json`\
+  - Recuperaci\'f3n por score (Jaccard).\
+  - Importante: KB NO debe usarse como respuesta literal; solo como contexto para el planner.\
+\
+### Manuales\
+- `src/modules/customerCare/manuals/manualCatalog.ts` + PDFs\
+  - `findManualByText()` encuentra el instructivo y produce URL servible.\
+\
+## Flujos soportados (nivel negocio)\
+1) Soporte / falla\
+   - Si hay manual: enviar instructivo primero + pedir confirmaci\'f3n de si se resolvi\'f3.\
+   - Si no se resuelve: centros de servicio \uc0\u8594  si no hay centro cercano \u8594  intake remoto.\
+\
+2) Garant\'eda\
+   - Paso 1: centros de servicio autorizado\
+   - Paso 2: si no hay centro cercano \uc0\u8594  intake remoto (datos)\
+   - Paso 3: confirmaci\'f3n natural \uc0\u8594  ticket_ready\
+\
+3) FAQ\
+   - Responder dudas de garant\'eda, manuales, contacto, etc.\
+   - Si est\'e1 en INTAKE, retomar lo pendiente al final.\
+\
+4) Handoff humano\
+   - Si cliente lo pide o est\'e1 muy molesto: ofrecer tel\'e9fono y pasar lockMode=HUMAN\
+\
+## C\'f3mo probar\
+- CLI E2E: `npx ts-node scripts/cc-chat-e2e.ts`\
+- Ver OUT en Mongo: `db.cc_messages.find(\{ waId \}).sort(\{ createdAt: 1 \})`\
+- Debug Planner:\
+  - `CC_DEBUG_PLANNER=true`\
+  - `CC_PLANNER_TIMEOUT_MS=8000`\
+\
+## Checklist para agregar protocolo nuevo\
+- Definir datos requeridos (keys)\
+- Definir tokens permitidos (URLs / tel\'e9fonos)\
+- A\'f1adir retrieval (si aplica: KB o cat\'e1logo)\
+- A\'f1adir reglas de compliance en Executor (gate/validaciones)\
+- Ajustar prompt del Planner (nunca men\'fas, nunca plantillas, tono)}
