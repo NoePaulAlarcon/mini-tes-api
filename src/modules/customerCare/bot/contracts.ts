@@ -4,6 +4,12 @@ export type Channel = "whatsapp" | "demo";
 export type LockMode = "BOT" | "HUMAN";
 export type BotState = "FAQ" | "INTAKE" | "CONFIRM"; // ✅ NEW
 
+export type ProtocolFlags = {
+  offeredServiceCenters: boolean;
+  awaitingManualCheck: boolean;
+  warrantyIntakeStarted?: boolean;
+};
+
 export interface InboundMessage {
   tenantId: string;
   channelId: string;

@@ -3,7 +3,7 @@
     "kbId": "taurus-0001",
     "brand": "TAURUS",
     "title": "Cuando el cliente solo manda un Hola, buen día.",
-    "body": "👋 Buen día,\nEstimado cliente,\nGracias por comunicarse con el equipo de atención a clientes de Taurus, Solac, Pureit y Lucky\nEstamos a su disposición para brindarle asistencia respecto a cualquiera de nuestros productos o servicios.\nPor favor, indíquenos su solicitud o compártanos los detalles del caso para brindarle el seguimiento correspondiente.\nSerá un placer atenderle.\nSaludos cordiales.",
+    "body": "Saludo breve y pregunta abierta: “Hola, soy Atenea. ¿En qué puedo ayudarte hoy con tu producto?”",
     "tags": [
       "a",
       "atención",
@@ -35,7 +35,7 @@
     "kbId": "taurus-0002",
     "brand": "TAURUS",
     "title": "¿Cómo aplico garantía de mi producto?",
-    "body": "Hola 😊\nCon gusto te apoyamos con el tema de tu garantía.\nPara poder continuar, te pedimos por favor verificar los centros de servicio autorizados disponibles en tu zona y acudir al que te quede más cercano. Ellos podrán revisar tu producto y ayudarte a gestionar la garantía de forma directa.\nAquí te compartimos el enlace donde puedes consultar los centros de servicio disponibles:\n🔗 https://www.taurus.com.mx/pages/servicio-tecnico\nEn caso de que no cuentes con un centro de servicio cercano, por favor contáctanos nuevamente para poder dar seguimiento a tu garantía.\nQuedamos atentos a cualquier duda.",
+    "body": "Garantía: primero sugiere revisar centros autorizados en {{SERVICE_CENTER_URL}}. Si el cliente indica que no tiene centro cercano, inicia INTAKE de garantía (solicita datos).",
     "tags": [
       "aplico",
       "apoyamos",
@@ -65,7 +65,7 @@
     "kbId": "taurus-0003",
     "brand": "TAURUS",
     "title": "Datos para garantía",
-    "body": "¡Buen día! 👋 Gracias por contactarnos.\nEn Taurus, todos nuestros productos cuentan con garantía. Para iniciar el proceso, le solicitamos amablemente nos proporcione la siguiente información en este orden:\n📌 Nombre completo\n📌 Correo electrónico\n📌 Fecha de compra (imagen del ticket)\n📌 Lugar de compra\n📌 Modelo del producto\n📌 Imagen de la etiqueta de características\n📌 Motivo de la solicitud\n📌 Imagen o video de la falla\n📌 Dirección completa:\n- Calle\n- Número Exterior/Interior\n- Colonia\n- Municipio\n- Estado\n- C.P.\n📦 Una vez recibida la información, se generará la guía de retorno el mismo día o al siguiente hábil.\n🚚 El retorno deberá ser realizado por el cliente directamente en cualquier sucursal de la paquetería indicada. La paquetería será confirmada en el momento de compartir la guía de retorno.\n⏳ Se contará con 2 días hábiles para entregar el producto en sucursal.\n🏭 Al recibirlo, será entregado al área de Calidad para diagnóstico.\n🔧 Se evaluará si requiere reparación o reemplazo.\n📬 Finalmente, el producto resuelto será enviado al domicilio proporcionado.\n📌 Le pedimos colocar los datos en el orden solicitado.\n📞 En caso de dudas, con gusto estamos a su disposición.\n¡Saludos cordiales! 😊",
+    "body": "Para iniciar garantía, solicita en una sola línea: Nombre completo; Correo electrónico; Fecha de compra (aprox. mes y año); Lugar de compra (tienda o plataforma); Modelo; Motivo / falla. Dirección completa: Calle; Número exterior/interior; Colonia; Municipio; Estado; C.P.. Opcional: foto del ticket y etiqueta de características; video/foto de la falla (si los tiene).",
     "tags": [
       "amablemente",
       "buen",
@@ -94,7 +94,7 @@
     "kbId": "taurus-0004",
     "brand": "TAURUS",
     "title": "Cuando el cliente envía información solicitada para su garantía",
-    "body": "Estimado cliente agradecemos su pronta respuesta, en breve le estaremos compartiendo indicaciones correspondientes para continuar con su proceso de garantía.\n¡Saludos cordiales!",
+    "body": "Confirma recepción de datos. Indica que se generará la guía de retorno el mismo día o al siguiente hábil y se enviará por este medio.",
     "tags": [
       "agradecemos",
       "breve",
@@ -126,7 +126,7 @@
     "kbId": "taurus-0005",
     "brand": "TAURUS",
     "title": "Cuando falta información para aplicar la garantía",
-    "body": "Buen día,\nAgradecemos compartirnos su información.\nPedimos de su apoyo compartiendo la información faltante para dar continuidad a su solicitud.\nQuedamos en espera de su mensaje. ¡Saludos!",
+    "body": "Indica exactamente qué dato(s) faltan y pide que los envíe en una sola línea. Evita repetir datos ya recibidos.",
     "tags": [
       "a",
       "agradecemos",
@@ -155,7 +155,7 @@
     "kbId": "taurus-0006",
     "brand": "TAURUS",
     "title": "Creación de ticket",
-    "body": "Estimado (a) cliente;\nLe informamos que su folio #00000 ha sido creado correctamente. En cuanto contemos con la guía de retorno/envío correspondiente, se la estaremos compartiendo por este mismo medio. Esta podrá ser enviada en el transcurso de hoy o del siguiente día hábil, según corresponda.\nLe pedimos amablemente estar pendiente de su bandeja de entrada y, en caso necesario, revisar también carpetas de correo no deseado o spam.\nEs importante considerar que la garantía no cubre los siguientes casos:\n* Cuando el producto ha sido utilizado en condiciones distintas a las normales.\n* Cuando el producto no ha sido utilizado conforme al instructivo.\n* Cuando el producto haya sido desarmado, reparado o modificado por personas no autorizadas por Taurus España, S.A. de C.V.\n*En caso de detectarse alguna anomalía o mal uso durante la revisión técnica, el producto será retornado sin aplicar reparación o reemplazo.*\nQuedamos atentos a cualquier duda adicional.\nSerá un placer continuar apoyándole.\nSaludos cordiales.",
+    "body": "Antes de crear ticket: resume los datos capturados y pide confirmación Sí/No. Si confirma Sí, procede a CREATE_TICKET.",
     "tags": [
       "00000",
       "a",
@@ -185,7 +185,7 @@
     "kbId": "taurus-0007",
     "brand": "TAURUS",
     "title": "Una vez que nos envía toda la información solicitada",
-    "body": "Buen día,\nLe informamos que su folio #xxxx ha sido creado correctamente. En cuanto contemos con la guía de retorno correspondiente, se la estaremos compartiendo por este mismo medio. Esta podrá ser enviada en el transcurso de hoy o del siguiente día hábil, según corresponda.\nLe pedimos amablemente estar pendiente de su bandeja de entrada y, en caso necesario, revisar también carpetas de correo no deseado o spam.\nEs importante considerar que la garantía no cubre los siguientes casos:\n* Cuando el producto ha sido utilizado en condiciones distintas a las normales.\n* Cuando el producto no ha sido utilizado conforme al instructivo.\n* Cuando el producto haya sido desarmado, reparado o modificado por personas no autorizadas por Taurus España, S.A. de C.V.\nEn caso de detectarse alguna anomalía o mal uso durante la revisión técnica, el producto será retornado sin aplicar reparación o reemplazo.\nQuedamos atentos a cualquier duda adicional.\nSerá un placer continuar apoyándole.\nSaludos cordiales.",
+    "body": "Confirma que ya está todo completo. Indica que se generará y compartirá la guía de retorno por este medio (mismo día o siguiente hábil).",
     "tags": [
       "buen",
       "con",
@@ -220,7 +220,7 @@
     "kbId": "taurus-0008",
     "brand": "TAURUS",
     "title": "Se comparte guia de retorno o envío",
-    "body": "racias por compartir su información.\nAdjuntamos el archivo PDF con la guía de retorno. Le pedimos su apoyo siguiendo estas indicaciones:\n1. Embale el producto completo de forma segura. No es necesario utilizar el empaque original, pero sí debe protegerse adecuadamente para su transporte.\n2. Imprima la guía de retorno y colóquela de manera visible en el exterior del paquete.\n3. Lleve el paquete a la sucursal de FedEx más cercana a su domicilio. Tiene hasta el día de mes de año para realizar el envío. En caso de no poder entregarlo en ese plazo, por favor indíquenoslo para poder pausar su solicitud y reactivarla cuando le sea posible continuar.\nLa guía ya ha sido pagada por nosotros. Le sugerimos entregar el paquete ya debidamente empaquetado, ya que servicios adicionales como cajas o emplayado ofrecidos por FedEx generan costos extra que no están cubiertos por nuestra parte.\nQuedamos atentos a la recepción del producto para continuar con el proceso de garantía.\nSaludos cordiales.",
+    "body": "Comparte la guía de retorno. Indica: imprimir o mostrar guía; llevar el producto bien empacado; entregar en la paquetería indicada; conservar comprobante.",
     "tags": [
       "adjuntamos",
       "apoyo",
@@ -252,7 +252,7 @@
     "kbId": "taurus-0009",
     "brand": "TAURUS",
     "title": "Listo, ya realice el envío",
-    "body": "Buen día.\nEstimado cliente, agradecemos notificarnos, una vez recibamos el producto, este será entregado a nuestro equipo de calidad e indicará el diagnóstico final, el cual será compartido con usted.\n¡Saludos!",
+    "body": "Confirma que recibiste el número de guía o comprobante. Indica tiempos estimados de recepción y que se dará seguimiento por este medio.",
     "tags": [
       "a",
       "agradecemos",
@@ -284,7 +284,7 @@
     "kbId": "taurus-0010",
     "brand": "TAURUS",
     "title": "Mensjae para cuando no pueden realizar el envío de su producto en la fecha indicada y piden se actualice la guia",
-    "body": "Hola 😊\nCon gusto te apoyamos con la actualización de tu guía de retorno.\nVemos que la fecha programada para el envío ya venció, pero no te preocupes — podemos generar una nueva guía para que puedas realizar el retorno sin inconvenientes.\nPor favor confírmanos si aún cuentas con el producto listo para envío y si la dirección de recolección sigue siendo la misma. En cuanto nos confirmes, gestionamos la nueva guía y te la compartimos. 📦\nQuedamos atentos para apoyarte.",
+    "body": "Solicita la nueva fecha aproximada para realizar el envío y confirma si la dirección sigue siendo la misma para regenerar la guía.",
     "tags": [
       "actualice",
       "actualización",
@@ -323,7 +323,7 @@
     "kbId": "taurus-0011",
     "brand": "TAURUS",
     "title": "Cuado confirman la dirección",
-    "body": "Hola 😊\nGracias por la confirmación.\nEntonces procedemos a generar la nueva guía de retorno con la misma dirección de recolección.📦\nEn breve te compartiremos la guía actualizada y los detalles para la recolección.\nQuedamos atentos a cualquier otra cosa que necesites.",
+    "body": "Confirma dirección completa y, si todo está correcto, procede a generar/reenviar la guía de retorno.",
     "tags": [
       "a",
       "con",
@@ -350,7 +350,7 @@
     "kbId": "taurus-0012",
     "brand": "TAURUS",
     "title": "Cuando el cliente se molesta porque se le hace excesiva la información solicitada",
-    "body": "Estimado cliente:\nLamentamos si la información solicitada le resultó excesiva y agradecemos su comprensión. Los datos requeridos son necesarios para poder registrar correctamente su garantía y darle un seguimiento adecuado a su caso.\nEn caso de que lo prefiera, también puede acudir directamente a uno de nuestros Centros de Servicio Autorizados, presentando su comprobante de compra, donde podrán brindarle atención y apoyo con la revisión de su producto.\nhttps://www.taurus.com.mx/pages/servicio-tecnico\nQuedamos atentos para apoyarle por cualquiera de las dos opciones.\nSaludos cordiales.",
+    "body": "Explica con cortesía que los datos son necesarios para validar garantía y generar la guía de retorno; pide solo lo indispensable y ofrece apoyo para llenarlo.",
     "tags": [
       "agradecemos",
       "cliente",
@@ -384,7 +384,7 @@
     "kbId": "taurus-0013",
     "brand": "TAURUS",
     "title": "Cuando se comparte la guia de retorno",
-    "body": "Gracias por compartir su información.\nAdjuntamos el archivo PDF con la guía de retorno. Le pedimos su apoyo siguiendo estas indicaciones:\n1. Embale el producto completo de forma segura. No es necesario utilizar el empaque original, pero sí debe protegerse adecuadamente para su transporte.\n2. Imprima la guía de retorno y colóquela de manera visible en el exterior del paquete.\n3. Lleve el paquete a la sucursal de FedEx más cercana a su domicilio. Tiene hasta el viernes 06 de febrero de 2026 para realizar el envío. En caso de no poder entregarlo en ese plazo, por favor indíquenoslo para poder pausar su solicitud y reactivarla cuando le sea posible continuar.\nLa guía ya ha sido pagada por nosotros. Le sugerimos entregar el paquete ya debidamente empaquetado, ya que servicios adicionales como cajas o emplayado ofrecidos por FedEx generan costos extra que no están cubiertos por nuestra parte.\nQuedamos atentos a la recepción del producto para continuar con el proceso de garantía.\nSaludos cordiales.",
+    "body": "Comparte la guía de retorno. Indica: imprimir o mostrar guía; llevar el producto bien empacado; entregar en la paquetería indicada; conservar comprobante.",
     "tags": [
       "adjuntamos",
       "apoyo",
@@ -415,7 +415,7 @@
     "kbId": "taurus-0014",
     "brand": "TAURUS",
     "title": "Venta para volumenes grandes",
-    "body": "Buen día,\nAgradecemos su interés en nuestros productos.\nDe manera inicial, le solicitamos la siguiente información para poder compartirla con el área comercial y brindarle la atención correspondiente:\n📌 Nombre o Razón social:\n📌 Nombre del contacto:\n📌 Correo electrónico:\n📌 Número de contacto:\n📌 Producto(s) solicitado(s):\n📌 Número de piezas requeridas:\n📌 Forma de pago:\n📌 Fecha estimada en la que requiere recibir el producto:\n📌 Ubicación de entrega (calle, número, colonia, ciudad, estado y C.P.), así como algunas referencias:\n📌 Motivo de la compra (regalos corporativos, rifa, reventa, etc.):\n📌 Medio por el cual se enteró de nosotros (publicidad, recomendación, redes sociales u otro):\nLe compartimos el enlace donde podrá encontrar nuestros productos actuales para poder indicar el modelo que desea cotizar:\nhttps://www.taurus.com.mx/\nAsimismo, le agradeceremos nos indique si ha sido atendido anteriormente por alguno de nuestros KAM´s.\nPor último, le comentamos que los tiempos de entrega están sujetos a la disponibilidad del producto. En caso de confirmar su interés en la compra, verificaremos existencias y le confirmaremos si la entrega será posible en la fecha solicitada.\nQuedamos atentos a su información. ¡Saludos cordiales!",
+    "body": "Ventas a volumen: solicitar producto(s), cantidades, ciudad/estado y datos de contacto; canalizar a ventas mayoristas.",
     "tags": [
       "agradecemos",
       "buen",
@@ -446,7 +446,7 @@
     "kbId": "taurus-0015",
     "brand": "TAURUS",
     "title": "Refacción agotada",
-    "body": "Estimado (a) cliente, agradecemos su interés en adquirir la refacción. Lamentablemente, por el momento se encuentra agotada. Sin embargo, con gusto podemos agregarle a nuestra lista de espera para notificarle tan pronto vuelva a estar disponible.\nPara ello, le solicitamos por favor nos comparta la siguiente información:\n📌 Nombre completo:\n📌 Número telefónico:\n📌 Correo electrónico:\n📌 Nombre o descripción de la refacción solicitada (y modelo del producto, si lo conoce):\nUna vez recibamos sus datos, quedará registrado y le contactaremos en cuanto tengamos existencias nuevamente. Agradecemos su comprensión.",
+    "body": "Informa que la refacción está agotada. Ofrece alternativa: centro de servicio autorizado o esperar reposición; solicita modelo/serie para validar compatibilidad.",
     "tags": [
       "a",
       "adquirir",
@@ -474,7 +474,7 @@
     "kbId": "taurus-0016",
     "brand": "TAURUS",
     "title": "Refacción no a la venta",
-    "body": "Estimado(a) cliente,\nGracias por su interés en adquirir una refacción para su equipo.\nLe informamos que, por el momento, la pieza solicitada no se encuentra disponible para venta directa. Sin embargo, ya hemos solicitado la información correspondiente al área encargada para evaluar su disponibilidad.\nMientras tanto, podemos registrarlo(a) en nuestra lista de espera para darle seguimiento en cuanto tengamos novedades al respecto. Para ello, le pedimos de su apoyo con los siguientes datos:\n📌 Nombre completo:\n📌 Correo electrónico:\nUna vez que contemos con respuesta por parte del área correspondiente, nos estaremos comunicando directamente con usted.\nAgradecemos su comprensión y quedamos atentos a su información.\nSaludos cordiales.",
+    "body": "Informa que esa refacción no está disponible a la venta directa. Sugiere centro de servicio autorizado para revisión y reparación.",
     "tags": [
       "a",
       "adquirir",
@@ -503,7 +503,7 @@
     "kbId": "taurus-0017",
     "brand": "TAURUS",
     "title": "Venta de refacciones",
-    "body": "Buen día.\nCon gusto podemos apoyarle con la solicitud de refacciones. Para poder verificar la disponibilidad y brindarle la información correspondiente, le pedimos por favor compartir los siguientes datos:\n📌 Nombre completo:\n📌 Correo electrónico:\n📌 Modelo del producto:\n📌 Pieza solicitada:\nUna vez recibida esta información, procederemos a dar seguimiento a su solicitud y le estaremos contactando por correo para su seguimiento.\nQuedamos atentos. ¡Saludos cordiales!",
+    "body": "Con gusto podemos apoyarle con la solicitud de refacciones. Para poder verificar la disponibilidad y brindarle la información correspondiente, le pedimos por favor compartir los siguientes datos: 📌 Nombre completo: 📌 Correo electrónico: 📌 Modelo del producto: 📌 Pieza solicitada: Una vez recibida esta información, procederemos a dar seguimiento a su solicitud…",
     "tags": [
       "apoyarle",
       "brindarle",
@@ -529,7 +529,7 @@
     "kbId": "taurus-0018",
     "brand": "TAURUS",
     "title": "Proveedores y reclutamiento",
-    "body": "Buen día,\nAgradecemos ponerse en contacto con nosotros.\nLe comentamos que en este caso contamos con una sección de Proveedores, en nuestra página oficial, por este medio puede compartir su información y en caso de estar interesados se pondrán en contacto con usted, compartimos el enlace directo:\nhttps://www.taurus.com.mx/pages/proveedores-y-reclutamiento\n¡Saludos!",
+    "body": "Canaliza a contacto correspondiente: solicita motivo (proveedor o vacante), nombre, correo y teléfono; comparte el correo/canal oficial si aplica.",
     "tags": [
       "agradecemos",
       "buen",
@@ -557,7 +557,7 @@
     "kbId": "taurus-0019",
     "brand": "TAURUS",
     "title": "Finalización de atención",
-    "body": "Agradecemos la oportunidad de haberle brindado atención y apoyo durante el seguimiento de su caso. En este momento, damos por finalizada la atención, quedando siempre a su disposición para cualquier consulta futura que pueda presentarse.\nCon el objetivo de seguir mejorando nuestro servicio y la calidad de nuestros productos, le agradeceríamos amablemente nos apoye llenando el siguiente formulario de satisfacción, donde podrá evaluar tanto el desempeño de nuestra atención como su experiencia con el producto:\n👉 https://docs.google.com/forms/d/e/1FAIpQLSc_ILQ1kzAU8LdVaaHgvLUsihtM-7ljJ7uOgOLk19lZ4jdUDw/viewform?usp=sharing&ouid=113170161381798541908\nSu opinión es muy valiosa para nosotros.\nAgradecemos su tiempo y preferencia.\nSaludos cordiales.",
+    "body": "Cierre breve: ofrece ayuda adicional y despídete con cortesía.",
     "tags": [
       "agradecemos",
       "apoyo",
@@ -585,7 +585,7 @@
     "kbId": "taurus-0020",
     "brand": "TAURUS",
     "title": "Solicitud de factura",
-    "body": "Buen día,\nEstimado cliente, para la emisión de su factura requerimos la siguiente información, favor de compartirla por este medio:\n-Razón social\n-RFC\n-C.P.\n-Forma de pago de tu compra (TDD, TDC o Transferencia).\n-Uso del CFDI.\n-Régimen Fiscal.\nQuedamos a la espera de tu información. ¡Saludos!",
+    "body": "Factura: solicita RFC, uso CFDI, correo, régimen fiscal y comprobante/orden de compra; indica que se enviará la factura al correo.",
     "tags": [
       "buen",
       "cliente",
@@ -612,7 +612,7 @@
     "kbId": "taurus-0021",
     "brand": "TAURUS",
     "title": "Cuando recibimos datos para facturación",
-    "body": "Estimado cliente, agradecemos su pronta respuesta, con la información proporcionada solicitaremos la emisión de la factura solicitada para compartirla por este medio tan pronto sea posible.\n¡Saludos cordiales!",
+    "body": "Factura: solicita RFC, uso CFDI, correo, régimen fiscal y comprobante/orden de compra; indica que se enviará la factura al correo.",
     "tags": [
       "agradecemos",
       "cliente",
@@ -642,7 +642,7 @@
     "kbId": "taurus-0022",
     "brand": "TAURUS",
     "title": "No he recibido mi producto y ya paso la fecha estimada de entrega",
-    "body": "Hola 😊\nLamentamos mucho que aún no hayas recibido tu pedido. Para poder ayudarte a revisar el estatus, ¿podrías compartirnos por favor tu número de pedido?\nEn cuanto lo tengamos, lo verificamos y te damos información lo antes posible. 📦✨",
+    "body": "Lamentamos mucho que aún no hayas recibido tu pedido. Para poder ayudarte a revisar el estatus, ¿podrías compartirnos por favor tu número de pedido? En cuanto lo tengamos, lo verificamos y te damos información lo antes posible. 📦✨",
     "tags": [
       "a",
       "ayudarte",
@@ -681,7 +681,7 @@
     "kbId": "taurus-0023",
     "brand": "TAURUS",
     "title": "Solicitudes para formar parte de nuestros centros de servicio",
-    "body": "Hola, muchas gracias por contactarnos y por tu interés en formar parte de nuestra red de Centros de Servicio 😊\nSerá un gusto revisar tu solicitud. Para continuar con el proceso, ¿podrías compartirnos por favor la siguiente información?\n🔹 Nombre del centro de servicio\n🔹 Ciudad y estado\n🔹 Teléfono de contacto\n🔹 Correo electrónico\n🔹 Marca(s) que actualmente manejan\n🔹 Servicios que ofrecen (instalación, diagnóstico, reparación, etc.)\nCon estos datos podremos canalizar tu información al área correspondiente y darte seguimiento. Quedamos atentos 🙌",
+    "body": "Será un gusto revisar tu solicitud. Para continuar con el proceso, ¿podrías compartirnos por favor la siguiente información? 🔹 Nombre del centro de servicio 🔹 Ciudad y estado 🔹 Teléfono de contacto 🔹 Correo electrónico 🔹 Marca(s) que actualmente manejan 🔹 Servicios que ofrecen (instalación, diagnóstico, reparación, etc.) Con estos datos podremos canalizar tu…",
     "tags": [
       "centros",
       "contactarnos",
@@ -709,7 +709,7 @@
     "kbId": "taurus-0024",
     "brand": "TAURUS",
     "title": "Cuando no queda una reparación y el cliente nos notifica",
-    "body": "Hola, buen día 😊\nGracias por informarnos que la falla en su producto continúa aun después de la reparación. Lamentamos los inconvenientes que esto le ha ocasionado.\nPara poder brindarle una solución definitiva, en este caso podemos ofrecerle las siguientes opciones:\n🔹 Cambio físico por el mismo modelo, entregándole un producto nuevo.\n🔹 Cambio por otro producto de igual valor, en caso de que prefiera seleccionar una alternativa diferente.\nPor favor indíquenos cuál opción prefiere para continuar con el proceso y apoyarle a la brevedad.\nQuedamos atentos a su respuesta.",
+    "body": "Para poder brindarle una solución definitiva, en este caso podemos ofrecerle las siguientes opciones: 🔹 Cambio físico por el mismo modelo, entregándole un producto nuevo. 🔹 Cambio por otro producto de igual valor, en caso de que prefiera seleccionar una alternativa diferente. Por favor indíquenos cuál opción prefiere para continuar con el proceso y apoyarle …",
     "tags": [
       "aun",
       "buen",
@@ -745,7 +745,7 @@
     "kbId": "taurus-0025",
     "brand": "TAURUS",
     "title": "¿ Tengo que pagar el envío del retorno del producto?",
-    "body": "Estimado cliente:\nNo es necesario que realice pagos adicionales siempre y cuando entregue el producto ya debidamente empaquetado. Únicamente podrían generarse costos extra si decide contratar servicios adicionales en la sucursal (como caja, emplayado o materiales de embalaje), los cuales no están cubiertos por nuestra parte.\nQuedamos atentos a cualquier otra duda y a la recepción del producto para continuar con el proceso de garantía.\nSaludos cordiales.",
+    "body": "No es necesario que realice pagos adicionales siempre y cuando entregue el producto ya debidamente empaquetado. Únicamente podrían generarse costos extra si decide contratar servicios adicionales en la sucursal (como caja, emplayado o materiales de embalaje), los cuales no están cubiertos por nuestra parte.",
     "tags": [
       "adicionales",
       "cliente",
@@ -778,7 +778,7 @@
     "kbId": "taurus-0026",
     "brand": "TAURUS",
     "title": "Cuando son devoluciones de tienda",
-    "body": "Buen día,\nCon gusto le explicamos el proceso de garantías que manejamos con tiendas:\n* Cuando se trata de un producto completo, se realiza el cambio del producto. Nosotros enviamos un producto nuevo, sin necesidad de retornar el equipo dañado; únicamente se solicita la destrucción del producto y el envío de evidencia correspondiente.\n* En caso de tratarse de una refacción con daño (por ejemplo, vaso de licuadora), se realiza la reposición de la refacción, sin requerir devolución.\nPara poder brindarle el seguimiento adecuado, le solicitamos nos indique:\n* Producto y modelo\n* Falla o problema que presenta\n* Cantidad de piezas o productos a gestionar\nCon esta información podremos indicarle el procedimiento a seguir.\nQuedamos atentos para apoyarle.\nSaludos cordiales.",
+    "body": "Con gusto le explicamos el proceso de garantías que manejamos con tiendas: * Cuando se trata de un producto completo, se realiza el cambio del producto. Nosotros enviamos un producto nuevo, sin necesidad de retornar el equipo dañado; únicamente se solicita la destrucción del producto y el envío de evidencia correspondiente. * En caso de tratarse de una refac…",
     "tags": [
       "buen",
       "con",
@@ -807,7 +807,7 @@
     "kbId": "taurus-0027",
     "brand": "TAURUS",
     "title": "Cuando se aplica reembolso porque no se puede entregar por falta de stock",
-    "body": "Buen día,\nLe informamos que, debido a falta de disponibilidad de stock, no nos será posible realizar el envío de su pedido como estaba previsto. Lamentamos sinceramente los inconvenientes que esta situación pueda ocasionarle.\nEn este caso pedimos de su apoyo compartiendo la siguiente información:\n* Nombre completo\n* Número de cuenta\n* Clabe interbancaria\n* Institución bancaria\n* Caratula de estado de cuenta\nAgradecemos mucho su apoyo y quedamos atentos a su respuesta.\n¡Saludos cordiales!",
+    "body": "Le informamos que, debido a falta de disponibilidad de stock, no nos será posible realizar el envío de su pedido como estaba previsto. Lamentamos sinceramente los inconvenientes que esta situación pueda ocasionarle. En este caso pedimos de su apoyo compartiendo la siguiente información: * Nombre completo * Número de cuenta * Clabe interbancaria * Institución…",
     "tags": [
       "a",
       "aplica",
@@ -841,7 +841,7 @@
     "kbId": "taurus-0028",
     "brand": "TAURUS",
     "title": "Cuando el cliente indica que su pedido aparece como entregado pero el el cliente informa que no lo ha recibido",
-    "body": "Hola, buen día 😊\nAl revisar el estatus de tu pedido, la paquetería nos indica que ya aparece como entregado.\n¿Podrías apoyarnos por favor verificando si algún familiar, vecino o persona en tu domicilio pudo haberlo recibido por ti? En ocasiones la entrega se realiza a alguien cercano cuando el titular no se encuentra.\nEn caso de que después de revisarlo no logres localizarlo, por favor avísanos para dar seguimiento con la paquetería y apoyarte a resolverlo. 📦\nQuedamos atentos a tu mensaje.",
+    "body": "Al revisar el estatus de tu pedido, la paquetería nos indica que ya aparece como entregado. ¿Podrías apoyarnos por favor verificando si algún familiar, vecino o persona en tu domicilio pudo haberlo recibido por ti? En ocasiones la entrega se realiza a alguien cercano cuando el titular no se encuentra. En caso de que después de revisarlo no logres localizarlo…",
     "tags": [
       "al",
       "aparece",
@@ -878,7 +878,7 @@
     "kbId": "pureit-0029",
     "brand": "PUREIT",
     "title": "¿Cuánto tiempo se tarda en purificar el agua?",
-    "body": "El flujo de agua del purificador puede variar según la calidad del agua y la vida útil del kit. Al inicio, el flujo es mayor; si se vuelve lento, se recomienda lavar el filtro de carbón activado conforme al manual. Además, en el primer uso, después de vaciar el compartimiento de limpieza o tras un periodo sin uso, es normal que no salga agua durante aproximadamente una hora, ya que el sistema necesita volver a llenarse.",
+    "body": "El flujo de agua del purificador puede variar según la calidad del agua y la vida útil del kit. Al inicio, el flujo es mayor; si se vuelve lento, se recomienda lavar el filtro de carbón activado conforme al manual. Además, en el primer uso, después de vaciar el compartimiento de limpieza o tras un periodo sin uso, es n",
     "tags": [
       "agua",
       "al",
@@ -1043,7 +1043,7 @@
     "kbId": "pureit-0034",
     "brand": "PUREIT",
     "title": "¿Pureit puede eliminar la sal del agua? ¿Pureit provee agua dulce?",
-    "body": "El agua de la llave puede traer impurezas que afectan su sabor. Pureit las elimina, como tierra, arena, polvo, aceite y parásitos, por lo que normalmente el agua sabe mejor.\nSin embargo, Pureit no elimina algunos minerales naturales del agua, como calcio, magnesio y sodio.",
+    "body": "El agua de la llave puede traer impurezas que afectan su sabor. Pureit las elimina, como tierra, arena, polvo, aceite y parásitos, por lo que normalmente el agua sabe mejor. Sin embargo, Pureit no elimina algunos minerales naturales del agua, como calcio, magnesio y sodio.",
     "tags": [
       "aceite",
       "afectan",
@@ -1076,7 +1076,7 @@
     "kbId": "pureit-0035",
     "brand": "PUREIT",
     "title": "¿Se pueden comprar partes separadas del Kit Purificador?",
-    "body": "Todos los componentes del Kit Purificador son calibrados para trabajar en conjunto y bajo uso normal proveerá 1500 o 1000 litros de agua segura.\nPor ello, los componentes vienen juntos como parte del Kit Purificador y no están disponibles de forma individual.",
+    "body": "Todos los componentes del Kit Purificador son calibrados para trabajar en conjunto y bajo uso normal proveerá 1500 o 1000 litros de agua segura. Por ello, los componentes vienen juntos como parte del Kit Purificador y no están disponibles de forma individual.",
     "tags": [
       "1000",
       "1500",
@@ -1137,7 +1137,7 @@
     "kbId": "pureit-0037",
     "brand": "PUREIT",
     "title": "¿El agua purificada con Pureit tiene un sabor diferente?",
-    "body": "El primer ciclo de agua purificada por su nuevo Pureit, o por un Kit Purificador nuevo, deberá de ser desechado una vez almacenado en el contenedor transparente. Este ciclo de agua puede tener un sabor distinto y necesita ser desechado abriendo la llave.\nEl primer conjunto de agua tiene un sabor distinto, esta es completamente segura aún si es consumida accidentalmente, una vez que vacíe el primer ciclo, usted obtendrá agua con sabor natural en los ciclos subsecuentes",
+    "body": "El primer ciclo de agua purificada por su nuevo Pureit, o por un Kit Purificador nuevo, deberá de ser desechado una vez almacenado en el contenedor transparente. Este ciclo de agua puede tener un sabor distinto y necesita ser desechado abriendo la llave. El primer conjunto de agua tiene un sabor distinto, esta es compl",
     "tags": [
       "agua",
       "ciclo",
@@ -1166,7 +1166,7 @@
     "kbId": "pureit-0038",
     "brand": "PUREIT",
     "title": "¿Cómo se elimina el cloro con Pureit?",
-    "body": "Pureit tiene un avanzado sistema de purificación en 4 pasos. En el cuarto paso, el agua pasa a través del clarificador. El clarificador absorbe todo el cloro y otros contaminantes y olores del agua, restableciéndola, en lo máximo posible, a su estado natural y proporcionándole así agua clara, inodoro y con sabor natural. Sin cloro.",
+    "body": "Pureit tiene un avanzado sistema de purificación en 4 pasos. En el cuarto paso, el agua pasa a través del clarificador. El clarificador absorbe todo el cloro y otros contaminantes y olores del agua, restableciéndola, en lo máximo posible, a su estado natural y proporcionándole así agua clara, inodoro y con sabor natura",
     "tags": [
       "4",
       "a",
@@ -1265,7 +1265,7 @@
     "kbId": "pureit-0041",
     "brand": "PUREIT",
     "title": "¿A qué se debe la formación de lama en mi contenedor transparente?",
-    "body": "Cuando el agua contiene partículas verdes flotantes que parecen plantas o si hay un depósito verde en el contenedor transparente, es debido a un crecimiento de algas. Éstas se desarrollan debido a la exposición directa de la luz del sol en el contenedor transparente u otra de las causas es por haber dejado el agua en el contendor transparente más de 2 días.",
+    "body": "Cuando el agua contiene partículas verdes flotantes que parecen plantas o si hay un depósito verde en el contenedor transparente, es debido a un crecimiento de algas. Éstas se desarrollan debido a la exposición directa de la luz del sol en el contenedor transparente u otra de las causas es por haber dejado el agua en e",
     "tags": [
       "a",
       "agua",
@@ -1301,7 +1301,7 @@
     "kbId": "pureit-0042",
     "brand": "PUREIT",
     "title": "¿Cuál es el tiempo de vida de mi purificador y la garantía?",
-    "body": "La vida del purificador es 5 a 7 años, todo depende del uso y mantenimiento que el consumidor le proporcione.\nLa garantía de los equipos Pureit tienen vigencia de un año y aplica en el caso de defecto por fabricación. La vigencia aplica a partir de la fecha de adquisición por el consumidor final.",
+    "body": "Vida útil/garantía: depende del modelo y del indicador de vida del filtro. Recomienda revisar el instructivo del modelo y el indicador; si hay falla dentro de garantía, orientar a servicio autorizado.",
     "tags": [
       "5",
       "7",
@@ -1333,7 +1333,7 @@
     "kbId": "pureit-0043",
     "brand": "PUREIT",
     "title": "¿Porque los indicadores de la cubierta del indicador de vida, no han cambiado de rojo a blanco?",
-    "body": "La cubierta del indicador de vida, en la parte superior, tiene 3 botones informativos, los cuales se desglosan de la siguiente manera:\n• Botón superior: Color blanco, el cual indica que su Kit Purificador está trabajando correctamente y usted está obteniendo agua segura\n• Botón intermedio: Color mitad rojo y la mitad blanco, el cual indica que el poder de purificación está trabajando, pero es conveniente adquirir un nuevo Kit Purificador ya que éste está próximo a agotarse.\n• Botón inferior: Color rojo, el cual indica que el poder de purificación se ha agotado y usted necesita reemplazar inmediatamente el Kit Purificador.\nEstos 3 botones no van a cambiar de color, ya que son parte del diseño de nuestro equipo. Para corroborar si usted requiere un cambio de Kit Purificador, es necesario que usted verifique la ventana transparente que se encuentra ubicado debajo del botón inferior, si usted observa que esta se encuentra de color rojo, usted requiere reemplazar el Kit Purificador para continuar gozando de agua para beber completamente libre de gérmenes.",
+    "body": "Indicador de vida: verifica instalación correcta del filtro, reinicio si aplica y tiempo de uso. Si el indicador no cambia tras el procedimiento del manual, canaliza a soporte.",
     "tags": [
       "3",
       "a",
@@ -1366,7 +1366,7 @@
     "kbId": "pureit-0044",
     "brand": "PUREIT",
     "title": "Mi purificador Pureit Classic/Autofill fuga del indicador de vida",
-    "body": "Buen día, estimado cliente.\nLe recordamos que los filtros deben reemplazarse cada 6 meses o cada 1,500 litros de agua filtrada, lo que ocurra primero, dependiendo del uso que se le dé al equipo. Además, la calidad del agua de entrada puede reducir la vida útil de los filtros.\nEl purificador cuenta con un sistema de bloqueo automático que impide el paso del agua cuando los filtros necesitan ser reemplazados; por esta razón, puede notar que el agua se derrama sin filtrarse.\nAnte esta observación, se recomienda verificar el color del indicador de vida (se encuentra en la ventana), en caso de que se encuentre en color rojo, debera realizar el cambio de kit de filtros, al realizarlo, la fuga que presenta quedara resuelta.\nQuedamos en espera de sus mensajes. ¡Saludos!",
+    "body": "Si hay fuga: revisa empaque/sellos del filtro, asiento correcto y que no haya piezas flojas. Si persiste, canaliza a soporte con modelo y fotos si es posible.",
     "tags": [
       "1",
       "500",
@@ -1402,7 +1402,7 @@
     "kbId": "pureit-0045",
     "brand": "PUREIT",
     "title": "¿Por qué no filtra agua después de haber cambiado los filtros Pureit Classic o Autofill?",
-    "body": "Buen día,\nNo se preocupe, con gusto le aclaramos sus dudas 😊\nGracias por su mensaje. Queremos aclararle lo siguiente respecto al funcionamiento de su Pureit:\n* El purificador tiene una capacidad de 9 litros en el depósito superior, y esta cantidad se refleja inicialmente en la base de recolección mientras el agua atraviesa los filtros.\n* Cuando el purificador es nuevo o se realiza un cambio de filtros, es normal que los filtros absorban parte del agua. Por eso, se recomienda agregar el doble de agua extra para asegurar que el filtrado se complete correctamente.\n* Para que el agua pase del compartimiento de limpieza (base) al contenedor transparente, es necesario agregar más agua al depósito superior, lo que genera presión que impulsa el agua acumulada en la base hacia el contenedor transparente.\n* Si el agua ha permanecido en la base y no ha pasado al contenedor transparente, puede agregar más agua al depósito superior para que el proceso se complete.\n* Posteriormente, conforme desee obtener agua, deberá ir agregando más al depósito superior, ya que este es el mecanismo que permite que el agua pase y se mantenga filtrada en el contenedor transparente.\nQuedamos atentos a sus mensajes. ¡Saludos!",
+    "body": "Si no filtra tras cambio de filtros: verifica armado, válvula/flujo y purga según manual. Si persiste, canaliza a soporte.",
     "tags": [
       "aclaramos",
       "aclararle",
@@ -1443,7 +1443,7 @@
     "kbId": "pureit-0046",
     "brand": "PUREIT",
     "title": "¿Donde puedo adquirir el vástago para Pureit Classic o Autofill?",
-    "body": "Buen día,\nGracias por su mensaje.\nActualmente, el vástago se encuentra disponible para compra directa en nuestra página oficial.\nhttps://www.taurus.com.mx/products/vastago-classic-pureit?_pos=1&_psq=vas&_ss=e&_v=1.0\nQuedamos atentos para cualquier duda adicional y con gusto le apoyamos en todo el proceso.\nSaludos cordiales.",
+    "body": "Para piezas/accesorios: solicitar modelo exacto y ciudad/estado; orientar a centros autorizados o canal de refacciones si disponible.",
     "tags": [
       "actualmente",
       "adquirir",

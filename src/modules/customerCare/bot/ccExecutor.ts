@@ -1,13 +1,11 @@
 import type { BotResult, ConversationState, InboundMessage } from "./contracts";
+import type { CcPlan, Flow, NextStep } from "./ccPlanner";
 
-/**
- * Executor v10.1 (updates-array)
- * - Fix: el planner ahora manda updates como array [{key,value}] (schema-friendly).
- * - Seguimos aceptando el formato legacy object por compatibilidad.
- */
-
-type Flow = "SUPPORT" | "WARRANTY";
 const FLOW_FLAG = "__flow";
+const OFFERED_SERVICE_CENTERS = "__offered_service_centers";
+const AWAITING_MANUAL_CHECK = "__awaiting_manual_check";
+const WARRANTY_INTAKE_STARTED = "__warranty_intake_started";
+const INTRO_DONE = "__intro_done";
 
 const WARRANTY_REQUIRED = [
   "nombre",
@@ -27,6 +25,30 @@ const WARRANTY_REQUIRED = [
 const SUPPORT_REQUIRED = ["modelo", "problema"] as const;
 
 const SAFE_UPDATE_KEYS = new Set<string>(["producto", ...WARRANTY_REQUIRED, ...SUPPORT_REQUIRED]);
+
+const SAFE_TICKET_KEYS = [
+  "producto",
+  ...WARRANTY_REQUIRED,
+  ...SUPPORT_REQUIRED,
+] as const;
+
+function buildTicketPayload(flow: Flow, fields: Record<string, any>) {
+  const payload: any = { flow };
+  for (const k of SAFE_TICKET_KEYS) {
+    const v = String((fields as any)[k] ?? "").trim();
+    if (v) payload[k] = v;
+  }
+  return payload;
+}
+
+function pushHist(fields: any, role: "U" | "B", text: string) {
+  const t = String(text ?? "").replace(/[\n\r]+/g, " ").trim();
+  if (!t) return;
+  const arr: any[] = Array.isArray(fields.__hist) ? fields.__hist : [];
+  arr.push({ r: role, t: t.length > 220 ? t.slice(0, 219) + "…" : t });
+  fields.__hist = arr.slice(Math.max(0, arr.length - 12));
+}
+
 
 function intakeMissing(flow: Flow, fields: Record<string, any>): string[] {
   const keys = flow === "WARRANTY" ? WARRANTY_REQUIRED : SUPPORT_REQUIRED;
@@ -53,13 +75,22 @@ function stripMenuLike(text: string): string {
       return true;
     })
     .join("\n")
+    .replace(/[\n\r]+/g, " ")
     .trim();
+}
+
+function applyClearKeys(fields: any, clearKeys: any) {
+  if (!Array.isArray(clearKeys)) return;
+  for (const k of clearKeys) {
+    const kk = typeof k === "string" ? k.trim() : "";
+    if (!kk) continue;
+    if (!SAFE_UPDATE_KEYS.has(kk)) continue;
+    delete fields[kk];
+  }
 }
 
 function applyUpdates(fields: any, updates: any) {
   if (!updates) return;
-
-  // New: array [{key,value}]
   if (Array.isArray(updates)) {
     for (const it of updates) {
       if (!it || typeof it !== "object") continue;
@@ -69,22 +100,19 @@ function applyUpdates(fields: any, updates: any) {
       if (!SAFE_UPDATE_KEYS.has(k)) continue;
       fields[k] = v;
     }
-    return;
   }
+}
 
-  // Legacy: object map
-  if (typeof updates === "object") {
-    for (const [k, v] of Object.entries(updates)) {
-      if (!SAFE_UPDATE_KEYS.has(k)) continue;
-      if (typeof v === "string" && v.trim()) fields[k] = v.trim();
-    }
-  }
+function nextBotStateFromStep(step: NextStep, current: ConversationState["state"]): ConversationState["state"] {
+  if (step === "INTAKE") return "INTAKE";
+  if (step === "CONFIRM") return "CONFIRM";
+  return current || "FAQ";
 }
 
 export function executePlan(params: {
   inbound: InboundMessage;
   conv: ConversationState;
-  plan: any;
+  plan: CcPlan;
   baseUrl: string;
   serviceCenterUrl: string;
   humanPhone: string;
@@ -93,12 +121,19 @@ export function executePlan(params: {
   const { conv, plan } = params;
   const fields: any = { ...(conv.fields || {}) };
 
-  const forceLlm = String(fields.__force_llm || "") === "true";
+  fields[FLOW_FLAG] = plan.flow;
 
-  // Apply updates (allowlist)
-  applyUpdates(fields, plan?.updates);
+  applyClearKeys(fields, plan.clearKeys);
+  applyUpdates(fields, plan.updates);
 
-  const activeFlow: Flow = (fields[FLOW_FLAG] as Flow) || "SUPPORT";
+  if (plan.nextStep === "OFFER_SERVICE_CENTERS") fields[OFFERED_SERVICE_CENTERS] = true;
+  if (plan.nextStep === "SEND_MANUAL" || plan.nextStep === "ASK_MANUAL_CHECK") fields[AWAITING_MANUAL_CHECK] = true;
+  if (["OFFER_SERVICE_CENTERS", "INTAKE", "CONFIRM", "CREATE_TICKET", "HANDOFF"].includes(plan.nextStep)) {
+    delete fields[AWAITING_MANUAL_CHECK];
+  }
+  if (plan.flow === "WARRANTY" && plan.nextStep === "INTAKE" && plan.signals?.noCenterNearby) {
+    fields[WARRANTY_INTAKE_STARTED] = true;
+  }
 
   const tokens: Record<string, string> = {
     "{{SERVICE_CENTER_URL}}": params.serviceCenterUrl,
@@ -107,80 +142,63 @@ export function executePlan(params: {
     "{{HUMAN_HOURS}}": params.humanHours,
   };
 
-  // Handoff
-  const handoffReason = plan?.handoff?.reason ? String(plan.handoff.reason).trim() : "";
-  if (handoffReason) {
-    const raw = typeof plan?.reply === "string" ? plan.reply : "";
-    const reply =
-      stripMenuLike(applyTokens(raw, tokens)) || `Puedes comunicarte al ${params.humanPhone} (${params.humanHours}).`;
+  const reply = stripMenuLike(applyTokens(plan.reply || "", tokens)) || "¿En qué te puedo ayudar?";
 
+  // ✅ Marca que ya hubo al menos una respuesta del bot en esta conversación (para NO repetir presentación)
+  fields[INTRO_DONE] = true;
+
+// ✅ memoria corta (solo para contexto; NO va al ticket)
+const userText = String(params.inbound.text || "").replace(/[\n\r]+/g, " ").trim();
+fields.__last_user = userText.length > 260 ? userText.slice(0, 259) + "…" : userText;
+fields.__last_bot = reply;
+pushHist(fields, "U", fields.__last_user);
+pushHist(fields, "B", reply);
+
+  // ✅ Evita contaminación entre casos:
+  // En intent MANUAL, el "modelo" se usa solo para localizar el instructivo.
+  // No lo guardamos como contexto del caso activo (garantía/soporte) porque luego se mezcla con otro producto.
+  if (plan.intent === "MANUAL" && (plan.nextStep === "SEND_MANUAL" || plan.nextStep === "ASK_MANUAL_CHECK")) {
+    delete fields.producto;
+    delete fields.modelo;
+    delete fields.problema;
+    delete fields.motivo;
+  }
+
+
+  const handoffReason = plan.handoff?.reason ? String(plan.handoff.reason).trim() : "";
+  if (plan.nextStep === "HANDOFF" || handoffReason) {
     return {
       actions: [
         { type: "reply", text: reply },
-        { type: "handoff_human", reason: handoffReason },
+        { type: "handoff_human", reason: handoffReason || "Solicitud de atención humana" },
       ],
       nextState: { state: "FAQ", lockMode: "HUMAN", fields: {}, missing: [], turnCount: conv.turnCount + 1 },
     };
   }
 
-  // Ticket gate
-  if (plan?.createTicket && conv.lockMode !== "HUMAN") {
-    const missing = intakeMissing(activeFlow, fields);
-    if (missing.length === 0) {
-      const raw = typeof plan?.reply === "string" ? plan.reply : "";
-      const reply = stripMenuLike(applyTokens(raw, tokens)) || "Perfecto, genero tu ticket.";
+  if ((plan.nextStep === "CREATE_TICKET" || plan.createTicket) && conv.lockMode !== "HUMAN") {
+    const missing = intakeMissing(plan.flow, fields);
+    if (missing.length === 0 && plan.signals?.confirmYes && (conv.state === "CONFIRM" || plan.nextStep === "CREATE_TICKET")) {
       return {
         actions: [
           { type: "reply", text: reply },
-          { type: "ticket_ready", payload: { flow: activeFlow, ...fields } },
+          { type: "ticket_ready", payload: buildTicketPayload(plan.flow, fields) },
         ],
         nextState: { state: "FAQ", lockMode: "HUMAN", fields: {}, missing: [], turnCount: conv.turnCount + 1 },
       };
     }
   }
 
-  // Reply normal
-  const rawReply = typeof plan?.reply === "string" ? plan.reply : "";
-  const reply = stripMenuLike(applyTokens(rawReply, tokens)).trim();
-
-  // Interrupt handling determinista (solo si NO forceLlm)
-  if (!forceLlm && conv.state === "INTAKE" && reply) {
-    const missing = intakeMissing(activeFlow, fields);
-    if (missing.length > 0) {
-      const labels: Record<string, string> = {
-        modelo: "modelo",
-        problema: "descripción del problema",
-        nombre: "nombre",
-        correo: "correo",
-        fecha_compra: "fecha de compra",
-        lugar_compra: "lugar de compra",
-        motivo: "motivo",
-        direccion_calle: "dirección completa",
-      };
-      const missingLabel = missing
-        .map((k) => labels[k] || k)
-        .slice(0, 3)
-        .join(", ");
-      return {
-        actions: [{ type: "reply", text: `${reply}\n\nPara continuar, me falta: ${missingLabel}.` }],
-        nextState: {
-          state: "INTAKE",
-          lockMode: conv.lockMode,
-          fields,
-          missing,
-          turnCount: conv.turnCount + 1,
-        },
-      };
-    }
-  }
+  const nextState = nextBotStateFromStep(plan.nextStep, conv.state);
+  const missing = intakeMissing(plan.flow, fields);
 
   return {
-    actions: [{ type: "reply", text: reply || "¿En qué te puedo ayudar?" }],
+    actions: [{ type: "reply", text: reply }],
     nextState: {
-      state: conv.state || "FAQ",
+      state: nextState,
       lockMode: conv.lockMode,
       fields,
-      missing: [],
+      missing,
       turnCount: conv.turnCount + 1,
     },
   };
