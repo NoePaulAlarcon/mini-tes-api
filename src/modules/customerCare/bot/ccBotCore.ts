@@ -11,7 +11,7 @@ const SERVICE_CENTER_URL =
   process.env.CC_SERVICE_CENTER_URL || "https://www.taurus.com.mx/pages/servicio-tecnico";
 const PHONE_NUMBER = process.env.CC_HUMAN_PHONE || process.env.CC_PHONE_NUMBER || "800 777 8162";
 const PHONE_HOURS =
-  process.env.CC_HUMAN_HOURS || process.env.CC_PHONE_HOURS || "lunes a viernes de 9:00 a 18:00 hrs";
+  process.env.CC_HUMAN_HOURS || process.env.CC_PHONE_HOURS || "lunes a viernes de 8:00 a 16:00 hrs";
 
 const FLOW_FLAG = "__flow";
 const OFFERED_SERVICE_CENTERS = "__offered_service_centers";

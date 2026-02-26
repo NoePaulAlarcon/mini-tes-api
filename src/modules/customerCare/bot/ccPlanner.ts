@@ -62,7 +62,8 @@ const CC_PLAN_SCHEMA = {
         "GOODBYE",
       ],
     },
-    reply: { type: "string", minLength: 1, maxLength: 900, pattern: "^[^\\n\\r]*$" },
+    // Mantener reply más corto reduce truncamientos que rompen el JSON.
+    reply: { type: "string", minLength: 1, maxLength: 520, pattern: "^[^\\n\\r]*$" },
     updates: {
       type: "array",
       items: {
@@ -215,7 +216,7 @@ export async function llmPlanCc(params: {
 }): Promise<CcPlan> {
   const { inbound, conv, serviceCenterUrl, phoneNumber, phoneHours, manual, kb, hints, protocolFlags, recentContext } = params;
 
-  const timeoutMs = Number(process.env.CC_PLANNER_TIMEOUT_MS ?? "15000");
+  const timeoutMs = Number(process.env.CC_PLANNER_TIMEOUT_MS ?? "25000");
 
   const sys = [
     "Eres Atenea, asistente de IA del equipo de atención a clientes de Taurus, Solac, Pureit y Lucky (México).",
@@ -251,6 +252,8 @@ export async function llmPlanCc(params: {
     "",
     "REGLAS DE RESPUESTA:",
     "- reply SIN saltos de línea (una sola línea).",
+    "- Mantén reply breve (ideal <= 300 caracteres).",
+    "- Si necesitas enviar {{SERVICE_CENTER_URL}} o {{MANUAL_URL}}, úsalo UNA sola vez; no pegues la URL literal además del placeholder.",
     "- No copies plantillas literales ni cartas completas.",
     "- No uses lenguaje interno: no digas 'faltan X datos', no menciones claves tipo fecha_compra/direccion_.",
     "- Evita menús de opciones tipo '1) 2) 3)'.",
@@ -262,6 +265,10 @@ export async function llmPlanCc(params: {
     "",
     "CAMPOS DE GARANTÍA (cuando decidas INTAKE de WARRANTY, pide TODOS los faltantes en un solo mensaje con etiquetas humanas):",
     "Nombre completo; Correo; Fecha de compra (aprox.); Lugar de compra; Modelo; Motivo/falla; Dirección: Calle, Número, Colonia, Municipio, Estado, C.P.",
+
+    "REGLA DE INTAKE (evita respuestas largas):",
+    "- En INTAKE, pide SOLO los campos faltantes. Si faltan 1-2 (p.ej., solo el modelo), pregunta únicamente eso y no resumas toda la información.",
+    "- La confirmación completa debe ir en nextStep=CONFIRM, no en INTAKE.",
     "",
     "INTERPRETACIÓN 100% IA:",
     "- Decide intent, flow y nextStep SOLO con base en el mensaje del cliente, el estado y el contexto disponible.",
@@ -310,9 +317,9 @@ export async function llmPlanCc(params: {
     `Cliente="${inbound.text}"`,
   ].filter(Boolean).join("\n");
 
-  const primary = process.env.CC_OPENAI_MODEL_PLANNER || "gpt-4o-mini";
-  const fallback = process.env.CC_OPENAI_MODEL_PLANNER_FALLBACK || "gpt-4o-2024-08-06";
-  const fallback2 = process.env.CC_OPENAI_MODEL_PLANNER_FALLBACK2 || "gpt-4o-mini";
+  const primary = process.env.CC_OPENAI_MODEL_PLANNER || "gpt-5-nano";
+  const fallback = process.env.CC_OPENAI_MODEL_PLANNER_FALLBACK || "gpt-5-mini";
+  const fallback2 = process.env.CC_OPENAI_MODEL_PLANNER_FALLBACK2 || "gpt-5";
 
   const format = {
     type: "json_schema",
@@ -329,7 +336,7 @@ export async function llmPlanCc(params: {
         user,
         format: format as any,
         temperature: 0,
-        max_output_tokens: 1100,
+        max_output_tokens: Number(process.env.CC_PLANNER_MAX_TOKENS ?? "1400"),
       }),
       timeoutMs,
     );

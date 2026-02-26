@@ -42,80 +42,64 @@ function logErr(prefix: string, err: any, extra?: Record<string, any>) {
 function getOutputText(resp: any): string {
   if (typeof resp?.output_text === "string" && resp.output_text.trim()) return resp.output_text;
 
-  // Some SDK / Responses variants may surface parsed JSON directly
-  if (resp?.output_json && typeof resp.output_json === "object") {
-    try {
-      return JSON.stringify(resp.output_json);
-    } catch {
-      // ignore
-    }
-  }
-
   const out = resp?.output || [];
   for (const item of out) {
-    // Some Responses payloads may place text/json directly at the item level
-    if ((item?.type === "output_text" || item?.type === "text") && typeof item?.text === "string" && item.text.trim()) {
-      return item.text;
-    }
-    if ((item?.type === "output_json" || item?.type === "json") && item?.json && typeof item.json === "object") {
-      try {
-        return JSON.stringify(item.json);
-      } catch {
-        // ignore
-      }
-    }
-
     if (item?.type === "message") {
       for (const c of item?.content || []) {
+        // Structured Outputs a veces llegan como output_json (objeto), no como texto
+        if (c?.type === "output_json" && c.json != null) return JSON.stringify(c.json);
+
+        // Texto normal
         if ((c?.type === "output_text" || c?.type === "text") && typeof c.text === "string" && c.text.trim()) return c.text;
-        if ((c?.type === "output_json" || c?.type === "json") && c?.json && typeof c.json === "object") {
-          try {
-            return JSON.stringify(c.json);
-          } catch {
-            // ignore
-          }
-        }
+
+        // Algunas variantes devuelven { text: { value: "..." } }
+        if ((c?.type === "output_text" || c?.type === "text") && typeof c.text?.value === "string" && c.text.value.trim())
+          return c.text.value;
       }
     }
   }
-
   return "";
 }
 
-function extractFirstJsonObject(t: string): string | null {
-  const s = String(t || "");
-  const start = s.indexOf("{");
-  if (start < 0) return null;
+function extractFirstBalancedJsonObject(t: string): string | null {
+  const s = (t || "").trim();
+  let start = -1;
   let depth = 0;
   let inStr = false;
   let esc = false;
-  for (let i = start; i < s.length; i++) {
+
+  for (let i = 0; i < s.length; i++) {
     const ch = s[i];
-    if (inStr) {
-      if (esc) {
-        esc = false;
-        continue;
+
+    if (start < 0) {
+      if (ch === "{") {
+        start = i;
+        depth = 1;
       }
-      if (ch === "\\") {
-        esc = true;
-        continue;
-      }
-      if (ch === '"') {
-        inStr = false;
-        continue;
-      }
+      continue;
+    }
+
+    if (esc) {
+      esc = false;
+      continue;
+    }
+    if (inStr && ch === "\\") {
+      esc = true;
       continue;
     }
     if (ch === '"') {
-      inStr = true;
+      inStr = !inStr;
       continue;
     }
+    if (inStr) continue;
+
     if (ch === "{") depth++;
-    if (ch === "}") {
+    else if (ch === "}") {
       depth--;
       if (depth === 0) return s.slice(start, i + 1);
     }
   }
+
   return null;
 }
 
@@ -172,9 +156,21 @@ function safeJsonParse<T>(s: string): T {
   try {
     return JSON.parse(repairJsonNewlines(t)) as T;
   } catch {
-    // Intento tolerante: extrae el primer objeto JSON balanceado (sin confundirse con llaves dentro de strings)
-    const slice = extractFirstJsonObject(t);
-    if (slice) {
+    // Intento tolerante 1: extrae el primer objeto JSON balanceado
+    const balanced = extractFirstBalancedJsonObject(t);
+    if (balanced) {
+      try {
+        return JSON.parse(repairJsonNewlines(balanced)) as T;
+      } catch {
+        // fallthrough
+      }
+    }
+
+    // Intento tolerante 2: slice simple (legacy)
+    const first = t.indexOf("{");
+    const last = t.lastIndexOf("}");
+    if (first >= 0 && last > first) {
+      const slice = t.slice(first, last + 1);
       try {
         return JSON.parse(repairJsonNewlines(slice)) as T;
       } catch {
@@ -429,16 +425,7 @@ export async function llmJson<T>(params: {
   });
 
   const text = getOutputText(resp);
-  if (!text) {
-    if (DEBUG) {
-      console.log("[ccOpenAI] raw response keys:", Object.keys(resp || {}));
-      console.log(
-        "[ccOpenAI] output types:",
-        Array.isArray(resp?.output) ? resp.output.map((x: any) => x?.type) : resp?.output,
-      );
-    }
-    throw new Error("No se encontró output_text en la respuesta.");
-  }
+  if (!text) throw new Error("No se encontró output_text en la respuesta.");
 
   if (DEBUG) {
     console.log("[ccOpenAI] output_text head:", text.slice(0, 200));
