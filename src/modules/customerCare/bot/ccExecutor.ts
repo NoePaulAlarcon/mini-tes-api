@@ -79,9 +79,14 @@ function stripMenuLike(text: string): string {
     .trim();
 }
 
-function applyClearKeys(fields: any, clearKeys: any) {
-  if (!Array.isArray(clearKeys)) return;
-  for (const k of clearKeys) {
+function applyClearKeys(fields: any, clearKeys: any, nextStep?: NextStep) {
+  // Guardrail: even if the planner makes a mistake, never clear captured fields at CONFIRM.
+  if (nextStep === "CONFIRM") return;
+
+  const effectiveClearKeys: any[] = Array.isArray(clearKeys) ? clearKeys : [];
+  if (effectiveClearKeys.length === 0) return;
+
+  for (const k of effectiveClearKeys) {
     const kk = typeof k === "string" ? k.trim() : "";
     if (!kk) continue;
     if (!SAFE_UPDATE_KEYS.has(kk)) continue;
@@ -123,7 +128,7 @@ export function executePlan(params: {
 
   fields[FLOW_FLAG] = plan.flow;
 
-  applyClearKeys(fields, plan.clearKeys);
+  applyClearKeys(fields, plan.clearKeys, plan.nextStep);
   applyUpdates(fields, plan.updates);
 
   if (plan.nextStep === "OFFER_SERVICE_CENTERS") fields[OFFERED_SERVICE_CENTERS] = true;

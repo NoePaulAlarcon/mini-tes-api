@@ -40,24 +40,40 @@ function logErr(prefix: string, err: any, extra?: Record<string, any>) {
  * Extrae el texto del Response. Para Structured Outputs, output_text suele contener el JSON.
  */
 function getOutputText(resp: any): string {
+  // Newer Responses API sometimes includes output_text at top-level
   if (typeof resp?.output_text === "string" && resp.output_text.trim()) return resp.output_text;
 
-  const out = resp?.output || [];
+  const out = Array.isArray(resp?.output) ? resp.output : [];
+
+  // Some variants return output items directly as text blocks (not wrapped in a "message")
   for (const item of out) {
+    // Direct output_json
+    if (item?.type === "output_json" && item.json != null) return JSON.stringify(item.json);
+
+    // Direct output_text/text
+    if ((item?.type === "output_text" || item?.type === "text") && typeof item.text === "string" && item.text.trim()) return item.text;
+    if ((item?.type === "output_text" || item?.type === "text") && typeof item.text?.value === "string" && item.text.value.trim())
+      return item.text.value;
+
+    // Message-wrapped content
     if (item?.type === "message") {
       for (const c of item?.content || []) {
-        // Structured Outputs a veces llegan como output_json (objeto), no como texto
         if (c?.type === "output_json" && c.json != null) return JSON.stringify(c.json);
-
-        // Texto normal
         if ((c?.type === "output_text" || c?.type === "text") && typeof c.text === "string" && c.text.trim()) return c.text;
+        if ((c?.type === "output_text" || c?.type === "text") && typeof c.text?.value === "string" && c.text.value.trim()) return c.text.value;
+      }
+    }
 
-        // Algunas variantes devuelven { text: { value: "..." } }
-        if ((c?.type === "output_text" || c?.type === "text") && typeof c.text?.value === "string" && c.text.value.trim())
-          return c.text.value;
+    // Fallback: some SDKs nest content even when item.type != "message"
+    if (Array.isArray(item?.content)) {
+      for (const c of item.content) {
+        if (c?.type === "output_json" && c.json != null) return JSON.stringify(c.json);
+        if ((c?.type === "output_text" || c?.type === "text") && typeof c.text === "string" && c.text.trim()) return c.text;
+        if ((c?.type === "output_text" || c?.type === "text") && typeof c.text?.value === "string" && c.text.value.trim()) return c.text.value;
       }
     }
   }
+
   return "";
 }
 

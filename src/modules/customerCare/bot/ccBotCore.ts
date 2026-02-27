@@ -3,6 +3,7 @@ import { kbSearch } from "../kb/kb.repo";
 import { findManualByText } from "../manuals/manualCatalog";
 import { llmPlanCc, type CcPlan, type Flow } from "./ccPlanner";
 import { executePlan } from "./ccExecutor";
+import { extractCpFromText, findCentersByCp, formatCentersForHint } from "../serviceCenters/serviceCenters.repo";
 
 const KB_MIN_SCORE = Number(process.env.CC_KB_MIN_SCORE ?? "0.18");
 const MAX_TURNS = Number(process.env.CC_MAX_TURNS_PER_CONV ?? "30");
@@ -21,6 +22,8 @@ const LAST_MANUAL_MODEL = "__last_manual_model";
 const LAST_MANUAL_URL = "__last_manual_url";
 const WARRANTY_INTAKE_STARTED = "__warranty_intake_started";
 const INTRO_DONE = "__intro_done";
+const USED_CENTER_CPS = "__used_center_cps";
+
 
 const WARRANTY_REQUIRED = [
   "nombre",
@@ -41,6 +44,38 @@ const SUPPORT_REQUIRED = ["modelo", "problema"] as const;
 
 function norm(s: string) {
   return (s || "").toLowerCase().trim();
+}
+
+function uniqStr(arr: string[]) {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const x of arr) {
+    const v = String(x || "").trim();
+    if (!v || seen.has(v)) continue;
+    seen.add(v);
+    out.push(v);
+  }
+  return out;
+}
+
+function parseUsedCenterCps(fields: any): string[] {
+  const fromField =
+    Array.isArray(fields?.[USED_CENTER_CPS])
+      ? fields[USED_CENTER_CPS].map(String)
+      : String(fields?.[USED_CENTER_CPS] ?? "")
+          .split(/[,\s]+/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+
+  // Detecta el CP del centro sugerido en el último mensaje del bot (si existe)
+  const lastBot = String(fields?.__last_bot ?? "");
+  const lastBotCp = extractCpFromText(lastBot) ?? null;
+
+  return uniqStr([...(fromField || []), ...(lastBotCp ? [lastBotCp] : [])]);
+}
+
+function userAsksAnotherOption(text: string) {
+  return /(otra\s+opci[oó]n|otra|alternativa|otro\s+centro)/i.test(text || "");
 }
 
 function cleanKbBody(body: string, maxLen = 320): string {
@@ -153,6 +188,54 @@ function policeCheck(params: {
   };
 
   const dangerous = Boolean(sig.dangerousOrDamaged);
+
+  // ✅ Signals confirmYes/confirmNo solo son válidas en estado CONFIRM (evita confirmaciones “fantasma”).
+  if (conv.state !== "CONFIRM" && (sig.confirmYes || sig.confirmNo)) {
+    return {
+      ok: false,
+      policeHint: "POLICE: confirmYes/confirmNo solo se permite cuando conv.state=CONFIRM y el cliente respondió Sí/No al resumen.",
+      desiredState: conv.state,
+      desiredFlow: plan.flow,
+    };
+  }
+
+  // ✅ En nextStep=CONFIRM no debe haber clearKeys (evita wipes justo antes de confirmar).
+  if (plan.nextStep === "CONFIRM" && (plan.clearKeys?.length ?? 0) > 0) {
+    return {
+      ok: false,
+      policeHint: "POLICE: En CONFIRM no puedes usar clearKeys. Debes resumir y pedir confirmación Sí/No sin limpiar datos.",
+      desiredState: "CONFIRM",
+      desiredFlow: plan.flow,
+    };
+  }
+
+  // ✅ Keys permitidas (contrato duro) para updates/clearKeys.
+  const ALLOWED_KEYS = new Set([
+    "producto","modelo","problema","nombre","correo","fecha_compra","lugar_compra","motivo",
+    "direccion_calle","direccion_numero","direccion_colonia","direccion_municipio","direccion_estado","direccion_cp"
+  ]);
+
+  for (const u of plan.updates ?? []) {
+    if (u?.key && !ALLOWED_KEYS.has(String(u.key))) {
+      return {
+        ok: false,
+        policeHint: `POLICE: update key no permitida: ${String(u.key)}. Usa solo las keys del contrato.`,
+        desiredState: conv.state,
+        desiredFlow: plan.flow,
+      };
+    }
+  }
+  for (const k of plan.clearKeys ?? []) {
+    if (k && !ALLOWED_KEYS.has(String(k))) {
+      return {
+        ok: false,
+        policeHint: `POLICE: clearKey no permitida: ${String(k)}. Usa solo las keys del contrato.`,
+        desiredState: conv.state,
+        desiredFlow: plan.flow,
+      };
+    }
+  }
+
 
   const snapshot = applyPlanFieldsSnapshot(fields, plan);
   const desiredFlow: Flow = plan.flow;
@@ -329,6 +412,23 @@ function policeCheck(params: {
     if (!r) return { ok: false, policeHint: "POLICE: HANDOFF requiere handoff.reason corto." };
   }
 
+  
+  // Consistency guard: if the LLM already set noCenterNearby=true, it must not ask to check centers again.
+  if (plan?.signals?.noCenterNearby === true && plan?.nextStep === "OFFER_SERVICE_CENTERS") {
+    return {
+      ok: false,
+      policeHint:
+        "POLICE: noCenterNearby=true so do NOT offer centers again. Proceed to INTAKE for warranty.",
+    };
+  }
+
+  // Data integrity: CONFIRM must not clear captured fields.
+  if (plan?.nextStep === "CONFIRM" && Array.isArray(plan?.clearKeys) && plan.clearKeys.length > 0) {
+    return {
+      ok: false,
+      policeHint: "POLICE: Do not use clearKeys on CONFIRM. Keep clearKeys empty in CONFIRM.",
+    };
+  }
   return { ok: true };
 }
 
@@ -358,6 +458,41 @@ export async function ccBotCore(params: { inbound: InboundMessage; conv: Convers
   if (conv.turnCount >= MAX_TURNS && conv.lockMode !== "HUMAN") {
     hints.push("MAX_TURNS_HANDOFF");
   }
+
+  // CP puede venir del mensaje o ya existir en contexto (direccion_cp)
+  const cpFromMsg = extractCpFromText(raw || "");
+  const cpFromCtx = String(fields?.direccion_cp ?? "").trim();
+  const cpForLookup = cpFromMsg || cpFromCtx;
+
+  const usedCps = parseUsedCenterCps(fields);
+  if (usedCps.length) {
+    hints.push("USED_CENTER_CPS=" + JSON.stringify(usedCps));
+    // persistimos para siguientes turnos
+    fields[USED_CENTER_CPS] = usedCps;
+  }
+
+  if (cpForLookup) {
+    try {
+      // Pedimos TOP 5 para que el LLM tenga alternativas listas
+      const matches = await findCentersByCp(cpForLookup, { limit: 5, excludeCps: usedCps });
+
+      hints.push("SERVICE_CENTERS_FOR_CP=" + formatCentersForHint(matches));
+
+      // Si el usuario pidió “otra opción”, lo decimos explícito como policy (100% IA, pero sin ambigüedad)
+      if (userAsksAnotherOption(raw)) {
+        hints.push(
+          "POLICY: El cliente pidió otra opción. Recomienda DIRECTO un centro distinto (CP no incluido en USED_CENTER_CPS) de SERVICE_CENTERS_FOR_CP. No pidas permiso ni preguntes 'qué prefieres'."
+        );
+      } else {
+        hints.push(
+          "POLICY: Si vas a recomendar un centro, usa SOLO los centros en SERVICE_CENTERS_FOR_CP. Si mode=\"approx\", aclara que es aproximación por CP (no distancia real) y ofrece el link oficial {{SERVICE_CENTER_URL}}."
+        );
+      }
+    } catch {
+      hints.push("SERVICE_CENTERS_FOR_CP={\"mode\":\"error\",\"centers\":[]}");
+    }
+  }
+
 
   let manual = findManualContext(raw, fields);
 
