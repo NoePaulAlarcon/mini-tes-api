@@ -68,9 +68,26 @@ export function getAllCenters(): ServiceCenter[] {
   return _centers;
 }
 
+function guessStateHintFromCenters(cp: string): string | null {
+  const s = String(cp || "").trim();
+  if (s.length < 2) return null;
+  const pref2 = s.slice(0, 2);
+  const centers = getAllCenters();
+  const hits = centers.filter((c) => String(c.cp).startsWith(pref2));
+  if (!hits.length) return null;
+  const freq = new Map<string, number>();
+  for (const c of hits) {
+    const st = String(c.state || c.stateGroup || "").trim();
+    if (!st) continue;
+    freq.set(st, (freq.get(st) ?? 0) + 1);
+  }
+  const best = [...freq.entries()].sort((a, b) => b[1] - a[1])[0];
+  return best?.[0] ?? null;
+}
+
 async function geoRateLimit(minIntervalMs: number) {
   const now = Date.now();
-  const wait = Math.max(0, (_lastGeoAt + minIntervalMs) - now);
+  const wait = Math.max(0, _lastGeoAt + minIntervalMs - now);
   if (wait > 0) await new Promise((r) => setTimeout(r, wait));
   _lastGeoAt = Date.now();
 }
@@ -137,45 +154,54 @@ async function geocodeCpMx(cp: string): Promise<GeoHit | null> {
     dbg("geocodeCpMx postalcode error", cp, String(e?.message ?? e ?? ""));
   }
 
-  // 2) Fallback free-text
-  try {
-    const url2 = new URL("https://nominatim.openstreetmap.org/search");
-    url2.searchParams.set("q", `${cp} México`);
-    url2.searchParams.set("format", "json");
-    url2.searchParams.set("limit", "1");
-    url2.searchParams.set("countrycodes", "mx");
-    url2.searchParams.set("addressdetails", "1");
+  // 2) Fallback free-text (mejorado con hint de estado por prefijo si existe)
+  const stateHint = guessStateHintFromCenters(cp);
+  const qCandidates = [
+    stateHint ? `${cp} ${stateHint} México` : null,
+    `${cp} México`,
+  ].filter(Boolean) as string[];
 
-    const res2 = await fetch(url2.toString(), {
-      headers: {
-        "User-Agent": ua,
-        ...(contact ? { Referer: contact } : {}),
-        Accept: "application/json",
-        "Accept-Language": "es-MX,es;q=0.9,en;q=0.5",
-      },
-    });
+  for (const q of qCandidates) {
+    try {
+      const url2 = new URL("https://nominatim.openstreetmap.org/search");
+      url2.searchParams.set("q", q);
+      url2.searchParams.set("format", "json");
+      url2.searchParams.set("limit", "1");
+      url2.searchParams.set("countrycodes", "mx");
+      url2.searchParams.set("addressdetails", "1");
 
-    if (!res2.ok) {
-      dbg("geocodeCpMx q http", res2.status, "cp", cp);
-      return null;
+      const res2 = await fetch(url2.toString(), {
+        headers: {
+          "User-Agent": ua,
+          ...(contact ? { Referer: contact } : {}),
+          Accept: "application/json",
+          "Accept-Language": "es-MX,es;q=0.9,en;q=0.5",
+        },
+      });
+
+      if (!res2.ok) {
+        dbg("geocodeCpMx q http", res2.status, "cp", cp);
+        continue;
+      }
+
+      const data2: any = await res2.json();
+      const hit2 = Array.isArray(data2) ? data2[0] : null;
+
+      const lat2 = hit2?.lat ? Number(hit2.lat) : NaN;
+      const lon2 = hit2?.lon ? Number(hit2.lon) : NaN;
+      const state2 = hit2?.address?.state ? String(hit2.address.state) : undefined;
+
+      if (!Number.isFinite(lat2) || !Number.isFinite(lon2)) continue;
+
+      const out2: GeoHit = { lat: lat2, lon: lon2, state: state2 };
+      writeGeoCache(cp, out2);
+      return out2;
+    } catch (e: any) {
+      dbg("geocodeCpMx q error", cp, String(e?.message ?? e ?? ""));
     }
-
-    const data2: any = await res2.json();
-    const hit2 = Array.isArray(data2) ? data2[0] : null;
-
-    const lat2 = hit2?.lat ? Number(hit2.lat) : NaN;
-    const lon2 = hit2?.lon ? Number(hit2.lon) : NaN;
-    const state2 = hit2?.address?.state ? String(hit2.address.state) : undefined;
-
-    if (!Number.isFinite(lat2) || !Number.isFinite(lon2)) return null;
-
-    const out2: GeoHit = { lat: lat2, lon: lon2, state: state2 };
-    writeGeoCache(cp, out2);
-    return out2;
-  } catch (e: any) {
-    dbg("geocodeCpMx q error", cp, String(e?.message ?? e ?? ""));
-    return null;
   }
+
+  return null;
 }
 
 function haversineKm(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
@@ -193,10 +219,7 @@ function haversineKm(a: { lat: number; lon: number }, b: { lat: number; lon: num
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(x)));
 }
 
-export async function findCentersByCp(
-  cp: string,
-  opts: { limit?: number; excludeCps?: string[] } = {},
-) {
+export async function findCentersByCp(cp: string, opts: { limit?: number; excludeCps?: string[] } = {}) {
   const limit = Number(opts.limit ?? 3);
   const exclude = new Set((opts.excludeCps ?? []).map((x) => String(x).trim()).filter(Boolean));
 
@@ -213,9 +236,20 @@ export async function findCentersByCp(
   });
 
   if (!client) {
-    // last resort: return same-stateGroup if possible (based on CP prefix similarity), else first N not excluded
-    const ranked = centers.filter((c) => !exclude.has(c.cp)).slice(0, limit);
-    return { mode: "approx" as const, results: ranked };
+    // last resort (sin geocode de cliente): aproximación por similitud de CP (prefijo)
+    const all = centers.filter((c) => !exclude.has(c.cp));
+
+    const cpStr = String(cp || "").trim();
+    const pref3 = cpStr.slice(0, 3);
+    const pref2 = cpStr.slice(0, 2);
+
+    const byPref3 = pref3 ? all.filter((c) => String(c.cp).startsWith(pref3)) : [];
+    if (byPref3.length) return { mode: "approx" as const, results: byPref3.slice(0, limit) };
+
+    const byPref2 = pref2 ? all.filter((c) => String(c.cp).startsWith(pref2)) : [];
+    if (byPref2.length) return { mode: "approx" as const, results: byPref2.slice(0, limit) };
+
+    return { mode: "approx" as const, results: all.slice(0, limit) };
   }
 
   const usable = centers.filter((c) => Number.isFinite(c.lat) && Number.isFinite(c.lon) && !exclude.has(c.cp));
@@ -245,10 +279,19 @@ export function formatCentersForHint(payload: {
     name: c.name,
     city: c.city,
     state: c.state || c.stateGroup,
-    tel: c.tel,
+    // sanitize tel/address a bit (helps the LLM print cleanly)
+    tel: c.tel ? String(c.tel).replace(/^tel:\s*/i, "").trim() : undefined,
     email: c.email,
     mapsUrl: c.mapsUrl,
-    address: c.addressText || c.address || undefined,
+    address: (() => {
+      const a = String(c.addressText || c.address || "").trim();
+      if (!a) return undefined;
+      return a
+        .replace(/\bCorreo:\s*[^;]+/gi, "")
+        .replace(/\bTel:\s*[^;]+/gi, "")
+        .replace(/\s{2,}/g, " ")
+        .trim();
+    })(),
     raw: c.raw,
     distanceKm: payload.distancesKm?.[i],
   }));

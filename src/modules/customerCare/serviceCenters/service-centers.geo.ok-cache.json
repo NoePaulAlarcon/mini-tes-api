@@ -1,0 +1,795 @@
+{
+  "updatedAt": "2026-03-02T17:05:13.905Z",
+  "entries": [
+    {
+      "key": "servicio electromecanico mendez matriz|20270|av. juan ruiz de alarcon num. 74, entre las calles adrian castrejon y 20 de noviembre, col. san francisco, cp 20270, aguascalientes, mexico",
+      "cp": "",
+      "lat": 21.8831089,
+      "lon": -102.2645089,
+      "state": "Aguascalientes",
+      "postcode": "20270"
+    },
+    {
+      "key": "taller electrodomestico el tigre matriz|23040|calle juan dominguez cota s/n l-82 e/ allende y rosales, col. los olivos local a fuera del mercado agustin olachea aviles, cp 23040, la paz, baja california sur, mexico",
+      "cp": "",
+      "lat": 24.1428267,
+      "lon": -110.3114366,
+      "state": "Baja California Sur",
+      "postcode": "23040"
+    },
+    {
+      "key": "aspiro hogar|03100|av division del norte #844 local c, casi esq con eugenia col. del valle, cp 03100, benito juarez1, ciudad de mexico",
+      "cp": "",
+      "lat": 19.3837912,
+      "lon": -99.1681403,
+      "state": "Ciudad de México",
+      "postcode": "03100"
+    },
+    {
+      "key": "casa garcia matriz|03910|av patriotismo #875 b col. mixcoac, cp 03910, benito juarez2, ciudad de mexico",
+      "cp": "",
+      "lat": 19.3729037,
+      "lon": -99.190051,
+      "state": "Ciudad de México",
+      "postcode": "03910"
+    },
+    {
+      "key": "casa garcia2|11870|av revolucion #23 local 11 col. tacubaya, cp 11870, miguel hidalgo1, ciudad de mexico",
+      "cp": "",
+      "lat": 19.4020201,
+      "lon": -99.1885386,
+      "state": "Ciudad de México",
+      "postcode": "11870"
+    },
+    {
+      "key": "casa garcia3|03700|calle miguel angel #170 loc. 6, dentro de soriana de san antonio, col. nonualco, cp 03700, benito juarez, ciudad de mexico",
+      "cp": "",
+      "lat": 19.3805956,
+      "lon": -99.1893856,
+      "state": "Ciudad de México",
+      "postcode": "03700"
+    },
+    {
+      "key": "casa leon|11370|calzada mexico tacuba numero 16 local a, col. tlaxpana (entre circuito interior y quetzalcoalt), cp 11370, miguel hidalgo, ciudad de mexico",
+      "cp": "",
+      "lat": 19.4405904,
+      "lon": -99.1693502,
+      "state": "Ciudad de México",
+      "postcode": "11370"
+    },
+    {
+      "key": "servi-max|01210|comercial plaza san jeronimo, por el segundo estacionamiento), cp 01210, alvaro obregon, ciudad de mexico",
+      "cp": "",
+      "lat": 19.3831083,
+      "lon": -99.2410127,
+      "state": "Ciudad de México",
+      "postcode": "01210"
+    },
+    {
+      "key": "servicio tecnico miramontes (matriz)|04460|pedro sainz de baranda #16 local 7 col. avante, cp 04460, coyoacan, ciudad de mexico",
+      "cp": "",
+      "lat": 19.3275496,
+      "lon": -99.1339256,
+      "state": "Ciudad de México",
+      "postcode": "04460"
+    },
+    {
+      "key": "servicios especializados para el hogar(matriz)|11590|calle kepler #168 col. anzurez cp 11590, miguel hidalgo, ciudad de mexico",
+      "cp": "",
+      "lat": 19.4303609,
+      "lon": -99.1770057,
+      "state": "Ciudad de México",
+      "postcode": "11590"
+    },
+    {
+      "key": "vaporella mexico|08200|sur 75a numero 4341 col. viaducto piedad, cp 08200, iztacalco, ciudad de mexico",
+      "cp": "",
+      "lat": 19.4015224,
+      "lon": -99.1309191,
+      "state": "Ciudad de México",
+      "postcode": "08200"
+    },
+    {
+      "key": "home center gran sur|14391|calle san guillermo mnz 14 lote 2, col. pedregal de santa ursula, cp 14391, coyoacan, ciudad de mexico, mexico",
+      "cp": "",
+      "lat": 19.3109424,
+      "lon": -99.167459
+    },
+    {
+      "key": "fix me electrodomesticos|08500|dirección: av. sur 8 201, agrícola oriental, iztacalco, 08500 ciudad de méxico, cdmx",
+      "cp": "",
+      "lat": 19.3959108,
+      "lon": -99.0711179,
+      "state": "Ciudad de México",
+      "postcode": "08500"
+    },
+    {
+      "key": "ecohogar 1 matriz|29000|quinta norte ote. #275 entre primera y segunda oriente col. centro cp 29000, tuxtla gutierrez chiapas, mexico",
+      "cp": "",
+      "lat": 16.7541266,
+      "lon": -93.0905056,
+      "state": "Chiapas",
+      "postcode": "29000"
+    },
+    {
+      "key": "ecohogar 2|29240|diagonal hno. paniagua #29 col. barrio san ramon cp 29240, san cristobal de las casas, chiapas, mexico",
+      "cp": "",
+      "lat": 16.7409491,
+      "lon": -92.6482619,
+      "state": "Chiapas",
+      "postcode": "29240"
+    },
+    {
+      "key": "ecohogar 3|29050|terán #2a, oriente norte 515a, cp 29050, tuxtla gutierrez, chiapas, mexico",
+      "cp": "",
+      "lat": 16.7413526,
+      "lon": -93.1699788,
+      "state": "Chiapas",
+      "postcode": "29050"
+    },
+    {
+      "key": "ecohogar 4|29077|calle el pensil #42-b, los choferes, frente al mercado, cp 29077, tuxtla gutierrez, chiapas, mexico",
+      "cp": "",
+      "lat": 16.7470937,
+      "lon": -93.0924362,
+      "state": "Chiapas",
+      "postcode": "29077"
+    },
+    {
+      "key": "comercial garcia|27000|juarez #99 poniente zona centro cp 27000, torreon, coahuila, mexico",
+      "cp": "",
+      "lat": 25.5359869,
+      "lon": -103.4263185,
+      "state": "Coahuila",
+      "postcode": "27000"
+    },
+    {
+      "key": "reparatodo matriz|31210|lazaro cardenas num.4326 col. presidentes, cp 31210, chihuahua, mexico",
+      "cp": "",
+      "lat": 28.6483088,
+      "lon": -106.1046769
+    },
+    {
+      "key": "servimaq matriz|34000|zarco 205 b sur, col. centro, cp 34000, durango, mexico",
+      "cp": "",
+      "lat": 24.0268254,
+      "lon": -104.6642525,
+      "state": "Durango",
+      "postcode": "34000"
+    },
+    {
+      "key": "casa huerta1(matriz)|57730|av. adolfo lopez mateos #150 col. metropolitana 1° secc. cp 57730, neza1, mexico",
+      "cp": "",
+      "lat": 19.3936661,
+      "lon": -99.0285076,
+      "state": "Estado de México",
+      "postcode": "57730"
+    },
+    {
+      "key": "casa huerta|57809|av lazaro cardenas plaza neza, local e-27 57809, neza, mexico",
+      "cp": "",
+      "lat": 19.402294,
+      "lon": -98.987807,
+      "state": "Estado de México",
+      "postcode": "57809"
+    },
+    {
+      "key": "casa huerta2|57820|av. pantitlan no 407 col. la perla 57820, neza2, mexico",
+      "cp": "",
+      "lat": 19.3889317,
+      "lon": -98.9966971,
+      "state": "Estado de México",
+      "postcode": "57820"
+    },
+    {
+      "key": "casa leon matriz|53140|colina de aconitos no. 17 bulevares (atrás de mega comercial) cp 53140, naucalpan, mexico",
+      "cp": "",
+      "lat": 21.2602524,
+      "lon": -101.7260827,
+      "state": "Guanajuato",
+      "postcode": "53140"
+    },
+    {
+      "key": "casa leon|54040|autopista mexico-queretaro km 23.5 s/n local 18-a col. valle verde (dentro de la plaza de city club), cp 54040, tlalnepantla, mexico",
+      "cp": "",
+      "lat": 19.5479757,
+      "lon": -99.2196677,
+      "state": "Estado de México",
+      "postcode": "54040"
+    },
+    {
+      "key": "servihogar|55749|privada santiago #9 fraccionamiento, villa del real, cp 55749, tecámac. edo. méx.",
+      "cp": "",
+      "lat": 19.6817406,
+      "lon": -98.9805671,
+      "state": "Estado de México",
+      "postcode": "55749"
+    },
+    {
+      "key": "servicios especializados para el hogar|55120|blvd de los aztecaz mz 442 lt 92 col.cd azteca oriente 3° secc. cp 55120, ecatepec, mexico",
+      "cp": "",
+      "lat": 19.5398446,
+      "lon": -99.0284346,
+      "state": "Estado de México",
+      "postcode": "55120"
+    },
+    {
+      "key": "magnetos y refacciones|37480|calzada tepeyac 228-a col. leon moderno, cp 37480, leon, guanajuato, mexico",
+      "cp": "",
+      "lat": 21.1031922,
+      "lon": -101.6684822,
+      "state": "Guanajuato",
+      "postcode": "37480"
+    },
+    {
+      "key": "electrodomesticos del sur (matriz)|39300|av cuauhtémoc 105 local 7 colonia centro, cp 39300, acapulco, guerrero, mexico",
+      "cp": "",
+      "lat": 16.9054403,
+      "lon": -99.8215066,
+      "state": "Guerrero",
+      "postcode": "39300"
+    },
+    {
+      "key": "magnetos y refacciones(matriz)|44180|av. la paz no. 80 col. mexicaltzingo, cp 44180, guadalajara, jalisco, mexico",
+      "cp": "",
+      "lat": 20.6667823,
+      "lon": -103.3517128,
+      "state": "Jalisco",
+      "postcode": "44180"
+    },
+    {
+      "key": "magnetos y refacciones|45510|av. revolucion no. 80 col. los meseros, cp 45510, tlaquepaque, jalisco, mexico",
+      "cp": "",
+      "lat": 20.6406321,
+      "lon": -103.2986185,
+      "state": "Jalisco",
+      "postcode": "45510"
+    },
+    {
+      "key": "electronica crismar( matriz)|58150|puente del marquez #208 , fracc 3 puentes (a espaldas del hotel villa capri) cp 58150, morelia, michoacan, mexico",
+      "cp": "",
+      "lat": 19.7044488,
+      "lon": -101.2181476
+    },
+    {
+      "key": "magnetos y refacciones|62440|calle adolfo ruiz cortines 64 (manzana 012), san miguel acapatzingo, cp 62440, cuernavaca, morelos, mexico",
+      "cp": "",
+      "lat": 18.9105502,
+      "lon": -99.2214289,
+      "state": "Morelos",
+      "postcode": "62440"
+    },
+    {
+      "key": "mecánica domestica industrial (matriz)|62000|matamoros #50 centro cuernavaca, cp 62000, cuernavaca, morelos, mexico",
+      "cp": "",
+      "lat": 18.9222499,
+      "lon": -99.2358738,
+      "state": "Morelos",
+      "postcode": "62000"
+    },
+    {
+      "key": "mecánica domestica 2|62250|calle estrada cajigal, #300 l-5, col. lomas de la selva, cp 62250, cuernavaca, morelos, mexico",
+      "cp": "",
+      "lat": 18.949802,
+      "lon": -99.2361254,
+      "state": "Morelos",
+      "postcode": "62250"
+    },
+    {
+      "key": "magnetos y refacciones|64000|albino espinoza ote #955 col. centro, cp 64000, monterrey, nuevo leon, mexico",
+      "cp": "",
+      "lat": 25.6755008,
+      "lon": -100.3252114,
+      "state": "Nuevo León",
+      "postcode": "64000"
+    },
+    {
+      "key": "electrodomesticos raymir (matriz)|72000|4 poniente no 706-a col centro, cp 72000, puebla, mexico",
+      "cp": "",
+      "lat": 19.0437616,
+      "lon": -98.2003797,
+      "state": "Puebla",
+      "postcode": "72000"
+    },
+    {
+      "key": "magnetos y refacciones|72140|2 poniente #2909-1 col amor, cp 72140, puebla, mexico",
+      "cp": "",
+      "lat": 19.0565549,
+      "lon": -98.2208469,
+      "state": "Puebla",
+      "postcode": "72140"
+    },
+    {
+      "key": "magnetos y refacciones|80128|gabino vazquez 840-1c esq. escuadron 201 frac los pinos, cp 80128, culiacan, sinaloa, mexico",
+      "cp": "",
+      "lat": 24.7910372,
+      "lon": -107.4108211,
+      "state": "Sinaloa",
+      "postcode": "80128"
+    },
+    {
+      "key": "magnetos y refacciones|82030|juan carrasco #912 col. montuosa, cp 82030, mazatlan, sinaloa, mexico",
+      "cp": "",
+      "lat": 23.2233423,
+      "lon": -106.424975,
+      "state": "Sinaloa",
+      "postcode": "82030"
+    },
+    {
+      "key": "servicio banthi (matriz)|87000|20 y 21 rosales # 408, col. zona centro, cp 87000, cd victoria, tamaulipas, mexico",
+      "cp": "",
+      "lat": 23.732811,
+      "lon": -99.1450771,
+      "state": "Tamaulipas",
+      "postcode": "87000"
+    },
+    {
+      "key": "comercial electrica briseño matriz|89000|laredo #105, col. gpe. mainero cp 89000, tampico, tamaulipas, mexico",
+      "cp": "",
+      "lat": 23.4258799,
+      "lon": -97.7303568,
+      "postcode": "89000"
+    },
+    {
+      "key": "electrofrio (matriz)|86100|c .eduardo aldai num. 114 col. atasta, cp 86100, villa hermosa, tabasco, mexico",
+      "cp": "",
+      "lat": 17.9863964,
+      "lon": -92.9409581,
+      "state": "Tabasco",
+      "postcode": "86100"
+    },
+    {
+      "key": "servicio y refacciones frias (matriz)|86000|sanchez magallanes no. 918 col. centro, cp 86000, villa hermosa, tabasco, mexico",
+      "cp": "",
+      "lat": 17.9899086,
+      "lon": -92.9232609,
+      "state": "Tabasco",
+      "postcode": "86000"
+    },
+    {
+      "key": "tecno-mavi|90300|aquiles serdan 804 col centro, cp 90300, apizaco, tlaxcala, mexico",
+      "cp": "",
+      "lat": 19.4170167,
+      "lon": -98.1424373,
+      "state": "Tlaxcala",
+      "postcode": "90300"
+    },
+    {
+      "key": "teotl service & shop|90850|av venustiano carranza #9c, seccion segunda, cp 90850, teolocholco, tlaxcala",
+      "cp": "",
+      "lat": 19.2470015,
+      "lon": -98.1897561
+    },
+    {
+      "key": "servicios especializados para el hogar|50130|c. francisco murguia 407 col. cuauhtemoc entre sorjuana ines de la cruz y rafael gcia. cp 50130, toluca, mexico",
+      "cp": "",
+      "lat": 19.2790122,
+      "lon": -99.6532814,
+      "state": "Estado de México",
+      "postcode": "50130"
+    },
+    {
+      "key": "csa alvarados(matriz)|92810|heriberto jara 6 colonia el esfuerzo cp 92810, tuxpan, veracruz, mexico",
+      "cp": "",
+      "lat": 20.9658237,
+      "lon": -97.4107854
+    },
+    {
+      "key": "volta shop electromecánica jr matriz|96790|constitución #9, col. adolfo ruiz cortinez, cp 96790, minatitlan, veracruz, mexico",
+      "cp": "",
+      "lat": 17.9832646,
+      "lon": -94.5644471
+    },
+    {
+      "key": "pulser (matriz)|94500|av. 7 entre calle 3 y 5 no. 316-b col. centro, cp 94500, cordoba, veracruz, mexico",
+      "cp": "",
+      "lat": 18.8929986,
+      "lon": -96.9351905,
+      "state": "Veracruz",
+      "postcode": "94500"
+    },
+    {
+      "key": "servicios especializados en eq de limpieza (matriz)|97279|calle 103 #352 x 44 y 44 a col. santa rosa, cp 97279, merida, yucatan, mexico",
+      "cp": "",
+      "lat": 20.9390894,
+      "lon": -89.6162476,
+      "state": "Yucatán",
+      "postcode": "97279"
+    },
+    {
+      "key": "",
+      "cp": "20270",
+      "lat": 21.8831089,
+      "lon": -102.2645089,
+      "state": "Aguascalientes",
+      "postcode": "20270"
+    },
+    {
+      "key": "",
+      "cp": "23040",
+      "lat": 24.1428267,
+      "lon": -110.3114366,
+      "state": "Baja California Sur",
+      "postcode": "23040"
+    },
+    {
+      "key": "",
+      "cp": "03100",
+      "lat": 19.3837912,
+      "lon": -99.1681403,
+      "state": "Ciudad de México",
+      "postcode": "03100"
+    },
+    {
+      "key": "",
+      "cp": "03910",
+      "lat": 19.3729037,
+      "lon": -99.190051,
+      "state": "Ciudad de México",
+      "postcode": "03910"
+    },
+    {
+      "key": "",
+      "cp": "11870",
+      "lat": 19.4020201,
+      "lon": -99.1885386,
+      "state": "Ciudad de México",
+      "postcode": "11870"
+    },
+    {
+      "key": "",
+      "cp": "03700",
+      "lat": 19.3805956,
+      "lon": -99.1893856,
+      "state": "Ciudad de México",
+      "postcode": "03700"
+    },
+    {
+      "key": "",
+      "cp": "11370",
+      "lat": 19.4405904,
+      "lon": -99.1693502,
+      "state": "Ciudad de México",
+      "postcode": "11370"
+    },
+    {
+      "key": "",
+      "cp": "01210",
+      "lat": 19.3831083,
+      "lon": -99.2410127,
+      "state": "Ciudad de México",
+      "postcode": "01210"
+    },
+    {
+      "key": "",
+      "cp": "04460",
+      "lat": 19.3275496,
+      "lon": -99.1339256,
+      "state": "Ciudad de México",
+      "postcode": "04460"
+    },
+    {
+      "key": "",
+      "cp": "11590",
+      "lat": 19.4303609,
+      "lon": -99.1770057,
+      "state": "Ciudad de México",
+      "postcode": "11590"
+    },
+    {
+      "key": "",
+      "cp": "08200",
+      "lat": 19.4015224,
+      "lon": -99.1309191,
+      "state": "Ciudad de México",
+      "postcode": "08200"
+    },
+    {
+      "key": "",
+      "cp": "14391",
+      "lat": 19.3109424,
+      "lon": -99.167459
+    },
+    {
+      "key": "",
+      "cp": "08500",
+      "lat": 19.3959108,
+      "lon": -99.0711179,
+      "state": "Ciudad de México",
+      "postcode": "08500"
+    },
+    {
+      "key": "",
+      "cp": "29000",
+      "lat": 16.7541266,
+      "lon": -93.0905056,
+      "state": "Chiapas",
+      "postcode": "29000"
+    },
+    {
+      "key": "",
+      "cp": "29240",
+      "lat": 16.7409491,
+      "lon": -92.6482619,
+      "state": "Chiapas",
+      "postcode": "29240"
+    },
+    {
+      "key": "",
+      "cp": "29050",
+      "lat": 16.7413526,
+      "lon": -93.1699788,
+      "state": "Chiapas",
+      "postcode": "29050"
+    },
+    {
+      "key": "",
+      "cp": "29077",
+      "lat": 16.7470937,
+      "lon": -93.0924362,
+      "state": "Chiapas",
+      "postcode": "29077"
+    },
+    {
+      "key": "",
+      "cp": "27000",
+      "lat": 25.5359869,
+      "lon": -103.4263185,
+      "state": "Coahuila",
+      "postcode": "27000"
+    },
+    {
+      "key": "",
+      "cp": "31210",
+      "lat": 28.6483088,
+      "lon": -106.1046769
+    },
+    {
+      "key": "",
+      "cp": "34000",
+      "lat": 24.0268254,
+      "lon": -104.6642525,
+      "state": "Durango",
+      "postcode": "34000"
+    },
+    {
+      "key": "",
+      "cp": "57730",
+      "lat": 19.3936661,
+      "lon": -99.0285076,
+      "state": "Estado de México",
+      "postcode": "57730"
+    },
+    {
+      "key": "",
+      "cp": "57809",
+      "lat": 19.402294,
+      "lon": -98.987807,
+      "state": "Estado de México",
+      "postcode": "57809"
+    },
+    {
+      "key": "",
+      "cp": "57820",
+      "lat": 19.3889317,
+      "lon": -98.9966971,
+      "state": "Estado de México",
+      "postcode": "57820"
+    },
+    {
+      "key": "",
+      "cp": "53140",
+      "lat": 21.2602524,
+      "lon": -101.7260827,
+      "state": "Guanajuato",
+      "postcode": "53140"
+    },
+    {
+      "key": "",
+      "cp": "54040",
+      "lat": 19.5479757,
+      "lon": -99.2196677,
+      "state": "Estado de México",
+      "postcode": "54040"
+    },
+    {
+      "key": "",
+      "cp": "55749",
+      "lat": 19.6817406,
+      "lon": -98.9805671,
+      "state": "Estado de México",
+      "postcode": "55749"
+    },
+    {
+      "key": "",
+      "cp": "55120",
+      "lat": 19.5398446,
+      "lon": -99.0284346,
+      "state": "Estado de México",
+      "postcode": "55120"
+    },
+    {
+      "key": "",
+      "cp": "37480",
+      "lat": 21.1031922,
+      "lon": -101.6684822,
+      "state": "Guanajuato",
+      "postcode": "37480"
+    },
+    {
+      "key": "",
+      "cp": "39300",
+      "lat": 16.9054403,
+      "lon": -99.8215066,
+      "state": "Guerrero",
+      "postcode": "39300"
+    },
+    {
+      "key": "",
+      "cp": "44180",
+      "lat": 20.6667823,
+      "lon": -103.3517128,
+      "state": "Jalisco",
+      "postcode": "44180"
+    },
+    {
+      "key": "",
+      "cp": "45510",
+      "lat": 20.6406321,
+      "lon": -103.2986185,
+      "state": "Jalisco",
+      "postcode": "45510"
+    },
+    {
+      "key": "",
+      "cp": "58150",
+      "lat": 19.7044488,
+      "lon": -101.2181476
+    },
+    {
+      "key": "",
+      "cp": "62440",
+      "lat": 18.9105502,
+      "lon": -99.2214289,
+      "state": "Morelos",
+      "postcode": "62440"
+    },
+    {
+      "key": "",
+      "cp": "62000",
+      "lat": 18.9222499,
+      "lon": -99.2358738,
+      "state": "Morelos",
+      "postcode": "62000"
+    },
+    {
+      "key": "",
+      "cp": "62250",
+      "lat": 18.949802,
+      "lon": -99.2361254,
+      "state": "Morelos",
+      "postcode": "62250"
+    },
+    {
+      "key": "",
+      "cp": "64000",
+      "lat": 25.6755008,
+      "lon": -100.3252114,
+      "state": "Nuevo León",
+      "postcode": "64000"
+    },
+    {
+      "key": "",
+      "cp": "72000",
+      "lat": 19.0437616,
+      "lon": -98.2003797,
+      "state": "Puebla",
+      "postcode": "72000"
+    },
+    {
+      "key": "",
+      "cp": "72140",
+      "lat": 19.0565549,
+      "lon": -98.2208469,
+      "state": "Puebla",
+      "postcode": "72140"
+    },
+    {
+      "key": "",
+      "cp": "80128",
+      "lat": 24.7910372,
+      "lon": -107.4108211,
+      "state": "Sinaloa",
+      "postcode": "80128"
+    },
+    {
+      "key": "",
+      "cp": "82030",
+      "lat": 23.2233423,
+      "lon": -106.424975,
+      "state": "Sinaloa",
+      "postcode": "82030"
+    },
+    {
+      "key": "",
+      "cp": "87000",
+      "lat": 23.732811,
+      "lon": -99.1450771,
+      "state": "Tamaulipas",
+      "postcode": "87000"
+    },
+    {
+      "key": "",
+      "cp": "89000",
+      "lat": 23.4258799,
+      "lon": -97.7303568,
+      "postcode": "89000"
+    },
+    {
+      "key": "",
+      "cp": "86100",
+      "lat": 17.9863964,
+      "lon": -92.9409581,
+      "state": "Tabasco",
+      "postcode": "86100"
+    },
+    {
+      "key": "",
+      "cp": "86000",
+      "lat": 17.9899086,
+      "lon": -92.9232609,
+      "state": "Tabasco",
+      "postcode": "86000"
+    },
+    {
+      "key": "",
+      "cp": "90300",
+      "lat": 19.4170167,
+      "lon": -98.1424373,
+      "state": "Tlaxcala",
+      "postcode": "90300"
+    },
+    {
+      "key": "",
+      "cp": "90850",
+      "lat": 19.2470015,
+      "lon": -98.1897561
+    },
+    {
+      "key": "",
+      "cp": "50130",
+      "lat": 19.2790122,
+      "lon": -99.6532814,
+      "state": "Estado de México",
+      "postcode": "50130"
+    },
+    {
+      "key": "",
+      "cp": "92810",
+      "lat": 20.9658237,
+      "lon": -97.4107854
+    },
+    {
+      "key": "",
+      "cp": "96790",
+      "lat": 17.9832646,
+      "lon": -94.5644471
+    },
+    {
+      "key": "",
+      "cp": "94500",
+      "lat": 18.8929986,
+      "lon": -96.9351905,
+      "state": "Veracruz",
+      "postcode": "94500"
+    },
+    {
+      "key": "",
+      "cp": "97279",
+      "lat": 20.9390894,
+      "lon": -89.6162476,
+      "state": "Yucatán",
+      "postcode": "97279"
+    }
+  ]
+}

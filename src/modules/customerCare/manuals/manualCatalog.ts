@@ -1,408 +1,211 @@
-import path from "node:path";
+/* eslint-disable no-console */
 
-export type ManualItem = {
-  id: string;            // slug para URL
-  brand: "Taurus";
-  product: string;
-  model: string;         // nombre comercial
-  code?: string;         // código interno si aplica
-  aliases: string[];     // palabras para match
-  filePath: string;      // ruta local al PDF
-  fileName: string;      // nombre para descarga
+export type ManualMatch = {
+  id: string;
+  model: string;
+  url: string; // cdn.shopify.com (PDF)
 };
 
-// ✅ Como tus PDFs están en: src/modules/customerCare/manuals/
-const BASE_DIR = path.resolve(process.cwd(), "src/modules/customerCare/manuals");
+const MANUALS_PAGE =
+  process.env.CC_MANUALS_URL || "https://www.taurus.com.mx/pages/manuales";
 
-export const MANUALS: ManualItem[] = [
-  {
-    id: "blaze",
-    brand: "Taurus",
-    product: "Licuadora",
-    model: "BLAZE",
-    code: "M91215100",
-    aliases: ["blaze", "m91215100", "licuadora blaze", "m91215100_blaze_im"],
-    filePath: path.join(BASE_DIR, "M91215100_BLAZE_IM.pdf"),
-    fileName: "M91215100_BLAZE_IM.pdf",
-  },
-  {
-    id: "ariel-penelope",
-    brand: "Taurus",
-    product: "Plancha de vapor",
-    model: "ARIEL / PENELOPE",
-    code: "M91809700",
-    aliases: ["ariel", "penelope", "plancha penelope", "plancha ariel", "ariel_penelope_im"],
-    filePath: path.join(BASE_DIR, "ARIEL_PENELOPE_IM.pdf"),
-    fileName: "ARIEL_PENELOPE_IM.pdf",
-  },
-  {
-    id: "alpha-duo",
-    brand: "Taurus",
-    product: "Parrilla eléctrica",
-    model: "ALPHA DUO",
-    code: "M96812200",
-    aliases: ["alpha duo", "alpha-duo", "m96812200", "parrilla alpha duo", "m96812200_alpha_duo_v1b_im"],
-    filePath: path.join(BASE_DIR, "M96812200_ALPHA_DUO_V1B_IM.pdf"),
-    fileName: "M96812200_ALPHA_DUO_V1B_IM.pdf",
-  },
-  {
-    id: "air-force",
-    brand: "Taurus",
-    product: "Ventilador de pedestal",
-    model: "AIR FORCE",
-    code: "M94411800",
-    aliases: ["air force", "air-force", "airforce", "m94411800", "ventilador air force", "m94411800_airforce_im"],
-    filePath: path.join(BASE_DIR, "M94411800_AirForce_IM.pdf"),
-    fileName: "M94411800_AirForce_IM.pdf",
-  },
-  {
-    id: "austros-v2",
-    brand: "Taurus",
-    product: "Ventilador de pedestal",
-    model: "AUSTROS (VER. II) / AUSTROS AZUL (VER. II)",
-    code: "M94412900",
-    aliases: [
-      "austros", "austros v2", "austros ver ii", "austros version 2",
-      "austros azul", "austros azul v2", "austros azul ver ii",
-      "m94412900", "m94413000",
-      "ventilador austros", "austrosv2_austrosazulv2_im",
-    ],
-    filePath: path.join(BASE_DIR, "AustrosV2_AustrosAzulV2_IM.pdf"),
-    fileName: "AustrosV2_AustrosAzulV2_IM.pdf",
-  },
-  {
-    id: "austros-v3",
-    brand: "Taurus",
-    product: "Ventilador de pedestal",
-    model: "AUSTROS (VER. III) / AUSTROS AZUL (VER. III)",
-    code: "M94412901",
-    aliases: [
-      "austros v3", "austros ver iii", "austros version 3",
-      "austros azul v3", "austros azul ver iii",
-      "m94412901", "m94413001",
-      "ventilador austros v3", "austros_v3_austros-azul_v3_im_lr",
-      "ecojet",
-    ],
-    filePath: path.join(BASE_DIR, "AUSTROS_V3_AUSTROS-AZUL_V3_IM_LR.pdf"),
-    fileName: "AUSTROS_V3_AUSTROS-AZUL_V3_IM_LR.pdf",
-  },
-  {
-    id: "alcinoo",
-    brand: "Taurus",
-    product: "Alaciadora de cabello",
-    model: "ALCINOO",
-    code: "M90100000",
-    aliases: [
-      "alcinoo", "m90100000", "alaciadora alcinoo", "alaciadora de cabello",
-      "plancha de cabello", "m90100000_alcinoo_v1t_im",
-    ],
-    filePath: path.join(BASE_DIR, "M90100000_ALCINOO_V1T_IM.pdf"),
-    fileName: "M90100000_ALCINOO_V1T_IM.pdf",
-  },
+const CACHE_TTL_MS = Number(process.env.CC_MANUALS_CACHE_TTL_MS ?? String(12 * 60 * 60 * 1000)); // 12h
+const LOOKUP_TIMEOUT_MS = Number(process.env.CC_MANUAL_LOOKUP_TIMEOUT_MS ?? "6000"); // 6s
 
-  // --------------------
-  // Licuadoras / Blenders
-  // --------------------
-  {
-    id: "granite",
-    brand: "Taurus",
-    product: "Licuadora",
-    model: "GRANITE (VER. I TER)",
-    code: "M91208202",
-    aliases: [
-      "granite",
-      "granite ver i",
-      "granite ver. i",
-      "granite ver i ter",
-      "m91208202",
-      "licuadora granite",
-      "granite_v1t",
-    ],
-    filePath: path.join(
-      BASE_DIR,
-      "GRANITE_V1T-EVAN_V1B-HALEY_V1T_IM_LR_ff215b27-4f86-4526-b17c-326ad7dd2f3e.pdf"
-    ),
-    fileName: "GRANITE_V1T-EVAN_V1B-HALEY_V1T_IM_LR_ff215b27-4f86-4526-b17c-326ad7dd2f3e.pdf",
-  },
-  {
-    id: "evan",
-    brand: "Taurus",
-    product: "Licuadora",
-    model: "EVAN (VER. I BIS)",
-    code: "M91202601",
-    aliases: [
-      "evan",
-      "evan ver i",
-      "evan ver. i",
-      "evan ver i bis",
-      "m91202601",
-      "licuadora evan",
-      "evan_v1b",
-    ],
-    filePath: path.join(
-      BASE_DIR,
-      "GRANITE_V1T-EVAN_V1B-HALEY_V1T_IM_LR_ff215b27-4f86-4526-b17c-326ad7dd2f3e.pdf"
-    ),
-    fileName: "GRANITE_V1T-EVAN_V1B-HALEY_V1T_IM_LR_ff215b27-4f86-4526-b17c-326ad7dd2f3e.pdf",
-  },
-  {
-    id: "haley",
-    brand: "Taurus",
-    product: "Licuadora",
-    model: "HALEY (VER. I TER)",
-    code: "M91207401",
-    aliases: [
-      "haley",
-      "haley ver i",
-      "haley ver. i",
-      "haley ver i ter",
-      "m91207401",
-      "licuadora haley",
-      "haley_v1t",
-    ],
-    filePath: path.join(
-      BASE_DIR,
-      "GRANITE_V1T-EVAN_V1B-HALEY_V1T_IM_LR_ff215b27-4f86-4526-b17c-326ad7dd2f3e.pdf"
-    ),
-    fileName: "GRANITE_V1T-EVAN_V1B-HALEY_V1T_IM_LR_ff215b27-4f86-4526-b17c-326ad7dd2f3e.pdf",
-  },
-  {
-    id: "grandeur-touch",
-    brand: "Taurus",
-    product: "Licuadora",
-    model: "GRANDEUR TOUCH",
-    code: "M91214850",
-    aliases: [
-      "grandeur touch",
-      "grandeur-touch",
-      "grandeur",
-      "m91214850",
-      "licuadora grandeur",
-      "licuadora grandeur touch",
-      "m91214850_grandeur-touch_im",
-    ],
-    filePath: path.join(BASE_DIR, "M91214850_GRANDEUR-TOUCH_IM.pdf"),
-    fileName: "M91214850_GRANDEUR-TOUCH_IM.pdf",
-  },
-  {
-    id: "blender-2go",
-    brand: "Taurus",
-    product: "Licuadora",
-    model: "Blender 2GO!",
-    code: "M91214200",
-    aliases: [
-      "blender 2go",
-      "blender2go",
-      "2go",
-      "2 go",
-      "m91214200",
-      "licuadora 2go",
-      "licuadora blender 2go",
-      "m91214200_blender-2go_im",
-    ],
-    filePath: path.join(BASE_DIR, "M91214200_Blender-2GO_IM-2.pdf"),
-    fileName: "M91214200_Blender-2GO_IM-2.pdf",
-  },
-  {
-    id: "valencia",
-    brand: "Taurus",
-    product: "Licuadora",
-    model: "VALENCIA (VER. I TER)",
-    code: "M91216200",
-    aliases: [
-      "valencia",
-      "valencia ver i",
-      "valencia ver. i",
-      "valencia ver i ter",
-      "m91216200",
-      "licuadora valencia",
-      "valencia_v1t",
-    ],
-    filePath: path.join(
-      BASE_DIR,
-      "VALENCIA_V1T-VALENCIA_ECO-GRANADA_V2-GAUDI_V2-VITRA_10_V2_IM.pdf"
-    ),
-    fileName: "VALENCIA_V1T-VALENCIA_ECO-GRANADA_V2-GAUDI_V2-VITRA_10_V2_IM.pdf",
-  },
-  {
-    id: "valencia-eco",
-    brand: "Taurus",
-    product: "Licuadora",
-    model: "VALENCIA ECO",
-    code: "M91214900",
-    aliases: [
-      "valencia eco",
-      "valencia-eco",
-      "m91214900",
-      "licuadora valencia eco",
-      "valencia_eco",
-    ],
-    filePath: path.join(
-      BASE_DIR,
-      "VALENCIA_V1T-VALENCIA_ECO-GRANADA_V2-GAUDI_V2-VITRA_10_V2_IM.pdf"
-    ),
-    fileName: "VALENCIA_V1T-VALENCIA_ECO-GRANADA_V2-GAUDI_V2-VITRA_10_V2_IM.pdf",
-  },
-  {
-    id: "granada",
-    brand: "Taurus",
-    product: "Licuadora",
-    model: "GRANADA (VER. I BIS)",
-    code: "M91207901",
-    aliases: [
-      "granada",
-      "granada ver i",
-      "granada ver. i",
-      "granada ver i bis",
-      "m91207901",
-      "licuadora granada",
-      "granada_v2",
-    ],
-    filePath: path.join(
-      BASE_DIR,
-      "VALENCIA_V1T-VALENCIA_ECO-GRANADA_V2-GAUDI_V2-VITRA_10_V2_IM.pdf"
-    ),
-    fileName: "VALENCIA_V1T-VALENCIA_ECO-GRANADA_V2-GAUDI_V2-VITRA_10_V2_IM.pdf",
-  },
-  {
-    id: "gaudi",
-    brand: "Taurus",
-    product: "Licuadora",
-    model: "GAUDÍ (VER. II)",
-    code: "M91214910",
-    aliases: [
-      "gaudi",
-      "gaudi ver ii",
-      "gaudi ver. ii",
-      "m91214910",
-      "licuadora gaudi",
-      "gaudi_v2",
-    ],
-    filePath: path.join(
-      BASE_DIR,
-      "VALENCIA_V1T-VALENCIA_ECO-GRANADA_V2-GAUDI_V2-VITRA_10_V2_IM.pdf"
-    ),
-    fileName: "VALENCIA_V1T-VALENCIA_ECO-GRANADA_V2-GAUDI_V2-VITRA_10_V2_IM.pdf",
-  },
-  {
-    id: "vitra-10",
-    brand: "Taurus",
-    product: "Licuadora",
-    model: "VITRA 10 (VER. II)",
-    code: "M91205710",
-    aliases: [
-      "vitra 10",
-      "vitra10",
-      "vitra-10",
-      "vitra 10 ver ii",
-      "m91205710",
-      "licuadora vitra 10",
-      "vitra_10_v2",
-    ],
-    filePath: path.join(
-      BASE_DIR,
-      "VALENCIA_V1T-VALENCIA_ECO-GRANADA_V2-GAUDI_V2-VITRA_10_V2_IM.pdf"
-    ),
-    fileName: "VALENCIA_V1T-VALENCIA_ECO-GRANADA_V2-GAUDI_V2-VITRA_10_V2_IM.pdf",
-  },
+let _cacheAt = 0;
+let _catalog: ManualMatch[] | null = null;
 
-  // --------------------
-  // Ventilación
-  // --------------------
-  {
-    id: "eolo",
-    brand: "Taurus",
-    product: "Circulador de aire",
-    model: "EOLO",
-    code: "M94407800",
-    aliases: [
-      "eolo",
-      "m94407800",
-      "circulador eolo",
-      "circulador de aire eolo",
-      "m94407800_eolo_im",
-    ],
-    filePath: path.join(BASE_DIR, "M94407800_EOLO_IM.pdf"),
-    fileName: "M94407800_EOLO_IM.pdf",
-  },
-  {
-    id: "boreal",
-    brand: "Taurus",
-    product: "Ventilador de pedestal",
-    model: "BOREAL",
-    code: "M94409600",
-    aliases: [
-      "boreal",
-      "m94409600",
-      "ventilador boreal",
-      "boreal_im",
-    ],
-    filePath: path.join(BASE_DIR, "M94409600_BOREAL_IM.pdf"),
-    fileName: "M94409600_BOREAL_IM.pdf",
-  },
-  {
-    id: "bolt-v3",
-    brand: "Taurus",
-    product: "Ventilador de pared",
-    model: "BOLT (VER. III)",
-    code: "M94410101",
-    aliases: [
-      "bolt",
-      "bolt v3",
-      "bolt ver iii",
-      "bolt ver. iii",
-      "m94410101",
-      "ventilador bolt",
-      "ventilador de pared bolt",
-      "m94410101_bolt",
-    ],
-    filePath: path.join(BASE_DIR, "M94410101_BOLT_V3_IM_LR.pdf"),
-    fileName: "M94410101_BOLT_V3_IM_LR.pdf",
-  },
+function dbg(...args: any[]) {
+  if (String(process.env.CC_DEBUG_MANUALS ?? "").toLowerCase() === "true") {
+    console.log("[manualCatalog]", ...args);
+  }
+}
 
-  // --------------------
-  // Cocina
-  // --------------------
-  {
-    id: "caronte",
-    brand: "Taurus",
-    product: "Hervidor de agua",
-    model: "CARONTE (VER. I TER)",
-    code: "M95802400",
-    aliases: [
-      "caronte",
-      "caronte ver i",
-      "caronte ver. i",
-      "caronte ver i ter",
-      "m95802400",
-      "hervidor caronte",
-      "tetera caronte",
-      "m95802400_caronte",
-    ],
-    filePath: path.join(BASE_DIR, "M95802400_CARONTE_V1T_IM_LowRes-2.pdf"),
-    fileName: "M95802400_CARONTE_V1T_IM_LowRes-2.pdf",
-  },
-];
-
-function norm(s: string): string {
-  return String(s || "")
+function norm(s: string) {
+  return (s || "")
     .toLowerCase()
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "") // quita acentos
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9\s\-_/]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
 
-// ✅ Esto arregla tu error TS2305
-export function getManualById(id: string): ManualItem | undefined {
-  const k = norm(id);
-  return MANUALS.find((m) => norm(m.id) === k);
+function slugify(s: string) {
+  return norm(s).replace(/[^\w]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
 }
 
-export function findManualByText(text: string): ManualItem | null {
-  const t = norm(text);
-  return (
-    MANUALS.find((m) => m.aliases.some((a) => t.includes(norm(a)))) || null
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  if (!ms || ms <= 0) return p;
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error(`timeout ${ms}ms`)), ms);
+    p.then((v) => { clearTimeout(t); resolve(v); }).catch((e) => { clearTimeout(t); reject(e); });
+  });
+}
+
+async function fetchHtml(url: string): Promise<{ status: number; text: string }> {
+  if (typeof fetch !== "function") {
+    throw new Error("fetch is not available (Node 18+ required).");
+  }
+
+  const ua =
+    process.env.CC_MANUALS_UA ||
+    "mini-tes-customer-care/1.0 (manuals lookup; taurus.com.mx/pages/manuales)";
+
+  const res = await fetch(url, {
+    headers: {
+      "User-Agent": ua,
+      "Accept": "text/html,application/xhtml+xml",
+      "Accept-Language": "es-MX,es;q=0.9,en;q=0.5",
+    },
+  });
+
+  const text = await res.text();
+  return { status: res.status, text };
+}
+
+function stripScriptsAndStyles(html: string) {
+  return html
+    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, " ")
+    .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, " ");
+}
+
+function normalizeCdnUrl(u: string) {
+  const s = (u || "").trim();
+  if (!s) return "";
+  if (s.startsWith("//")) return `https:${s}`;
+  return s;
+}
+
+function htmlToTextInjectLinks(html: string): string {
+  const cleaned = stripScriptsAndStyles(html);
+
+  // 1) Inyecta href en el texto (acepta comillas simples y dobles)
+  const withLinks = cleaned.replace(
+    /<a\b[^>]*href\s*=\s*(["'])([^"']+)\1[^>]*>/gi,
+    (_m, _q, href) => `\n LINK:${href} \n`
   );
+
+  // 2) Tag-strip “suave” hacia líneas
+  const text = withLinks
+    .replace(/<\/(p|div|li|h1|h2|h3|h4|h5|h6|section|article|br|tr|td|th)>/gi, "\n")
+    .replace(/<(p|div|li|h1|h2|h3|h4|h5|h6|section|article|br|tr|td|th)\b[^>]*>/gi, "\n")
+    .replace(/<\/?[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&#35;/g, "#")
+    .replace(/&#x23;/gi, "#");
+
+  return text.replace(/\r/g, "").replace(/[ \t]+\n/g, "\n").replace(/\n{2,}/g, "\n").trim();
+}
+
+function looksLikeModelLine(line: string) {
+  const t = line.trim();
+  if (!t) return false;
+  // evita “Descargar/Descarga” y basura
+  if (/^descarg/i.test(t)) return false;
+  if (/^link:/i.test(t)) return false;
+  if (t.length < 2 || t.length > 80) return false;
+  // casi todo mayúsculas / números / espacios / acentos
+  return /^[A-ZÁÉÍÓÚÜÑ0-9\s&'!.+\-\/]+$/.test(t);
+}
+
+function parseManualsFromHtml(html: string): ManualMatch[] {
+  const text = htmlToTextInjectLinks(html);
+  const lines = text.split("\n").map(l => l.trim()).filter(Boolean);
+
+  const out: ManualMatch[] = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+
+    // Encontramos un link a cdn
+    const m = line.match(/LINK:\s*((?:https?:)?\/\/cdn\.shopify\.com[^\s]+)\b/i);
+    if (!m) continue;
+
+    const url = normalizeCdnUrl(m[1]);
+
+    // Busca hacia atrás el “modelo” más cercano
+    let model = "";
+    for (let j = i - 1; j >= Math.max(0, i - 8); j--) {
+      const prev = lines[j].replace(/^#+\s*/, "").trim(); // si hubiera ### lo limpia
+      if (!prev) continue;
+      if (/^descarg/i.test(prev)) continue;
+      if (/^manuales$/i.test(prev)) continue;
+
+      if (looksLikeModelLine(prev) || prev.length <= 60) {
+        model = prev;
+        break;
+      }
+    }
+
+    if (!model || !url) continue;
+
+    out.push({ id: slugify(model), model, url });
+  }
+
+  // Dedup por URL
+  const seen = new Set<string>();
+  const deduped: ManualMatch[] = [];
+  for (const it of out) {
+    if (!it.url) continue;
+    if (seen.has(it.url)) continue;
+    seen.add(it.url);
+    deduped.push(it);
+  }
+  return deduped;
+}
+
+async function loadCatalog(): Promise<ManualMatch[]> {
+  const now = Date.now();
+  if (_catalog && (now - _cacheAt) < CACHE_TTL_MS) return _catalog;
+
+  const { status, text } = await withTimeout(fetchHtml(MANUALS_PAGE), LOOKUP_TIMEOUT_MS);
+  dbg("fetch status:", status, "bytes:", text.length);
+
+  const parsed = parseManualsFromHtml(text);
+  dbg("parsed manuals:", parsed.length, "sample:", parsed.slice(0, 12).map(x => x.model).join(" | "));
+
+  _catalog = parsed;
+  _cacheAt = now;
+  return parsed;
+}
+
+function bestMatch(text: string, catalog: ManualMatch[]): ManualMatch | null {
+  const q = norm(text);
+  if (!q) return null;
+
+  // contains fuerte
+  const hits = catalog.filter(it => q.includes(norm(it.model)));
+  if (hits.length >= 1) return hits[0];
+
+  // exacto
+  for (const it of catalog) if (norm(it.model) === q) return it;
+
+  // score tokens
+  const qTokens = new Set(q.split(" ").filter(Boolean));
+  let best: { it: ManualMatch; score: number } | null = null;
+
+  for (const it of catalog) {
+    const t = norm(it.model);
+    let score = 0;
+    for (const tok of qTokens) if (tok.length >= 3 && t.includes(tok)) score += 2;
+    if (q.includes(t)) score += 4;
+    if (t.includes(q)) score += 2;
+    if (!best || score > best.score) best = { it, score };
+  }
+
+  return best && best.score >= 4 ? best.it : null;
+}
+
+export async function findManualByText(text: string): Promise<ManualMatch | null> {
+  try {
+    const catalog = await loadCatalog();
+    const match = bestMatch(text, catalog);
+    dbg("query:", JSON.stringify(text), "->", match ? `${match.model} (${match.url.slice(0, 50)}...)` : "NO MATCH");
+    return match;
+  } catch (e: any) {
+    dbg("lookup failed:", String(e?.message ?? e));
+    return null;
+  }
 }

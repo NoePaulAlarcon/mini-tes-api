@@ -24,7 +24,6 @@ const WARRANTY_INTAKE_STARTED = "__warranty_intake_started";
 const INTRO_DONE = "__intro_done";
 const USED_CENTER_CPS = "__used_center_cps";
 
-
 const WARRANTY_REQUIRED = [
   "nombre",
   "correo",
@@ -125,6 +124,15 @@ function missingRequired(flow: Flow, fields: Record<string, any>): string[] {
   return (keys as readonly string[]).filter((k) => !String(fields?.[k] ?? "").trim());
 }
 
+// ✅ Opción B: hints explícitos de faltantes para reducir errores a CONFIRM
+function addMissingHints(hints: string[], fields: Record<string, any>) {
+  const missW = missingRequired("WARRANTY", fields);
+  const missS = missingRequired("SUPPORT", fields);
+  hints.push(`MISSING_WARRANTY_FIELDS=${JSON.stringify(missW)}`);
+  hints.push(`MISSING_SUPPORT_FIELDS=${JSON.stringify(missS)}`);
+  hints.push("POLICY: si hay faltantes para el flow elegido, nextStep DEBE ser INTAKE (nunca CONFIRM).");
+}
+
 function applyPlanFieldsSnapshot(fields: any, plan: CcPlan): any {
   const out: any = { ...(fields || {}) };
 
@@ -144,7 +152,7 @@ function applyPlanFieldsSnapshot(fields: any, plan: CcPlan): any {
   return out;
 }
 
-function findManualContext(raw: string, fields: any) {
+async function findManualContext(raw: string, fields: any) {
   const remembered =
     fields[LAST_MANUAL_ID] && fields[LAST_MANUAL_URL]
       ? {
@@ -154,8 +162,12 @@ function findManualContext(raw: string, fields: any) {
         }
       : null;
 
-  const match = findManualByText(raw) || (fields.modelo ? findManualByText(String(fields.modelo)) : null);
-  const manual = match ? { id: match.id, model: match.model, url: `${BASE_URL}/demo/manuals/${match.id}` } : remembered;
+  const match =
+    (await findManualByText(raw)) ||
+    (fields.modelo ? await findManualByText(String(fields.modelo)) : null);
+
+  // ✅ url = link real del PDF (cdn.shopify.com)
+  const manual = match ? { id: match.id, model: match.model, url: match.url } : remembered;
 
   if (manual?.id && manual?.url) {
     fields[LAST_MANUAL_ID] = manual.id;
@@ -236,9 +248,34 @@ function policeCheck(params: {
     }
   }
 
-
   const snapshot = applyPlanFieldsSnapshot(fields, plan);
   const desiredFlow: Flow = plan.flow;
+
+  // --- Normalización Warranty: si no hay "motivo" pero sí hay "problema", úsalo como motivo.
+  if (desiredFlow === "WARRANTY") {
+    const mot = String(snapshot?.motivo ?? "").trim();
+    const prob = String(snapshot?.problema ?? "").trim();
+    if (!mot && prob) snapshot.motivo = prob;
+  }
+
+  // --- Freeze noCenterNearby once warranty intake started (consistencia)
+  const intakeStarted = protocolFlags.warrantyIntakeStarted || Boolean(fields[WARRANTY_INTAKE_STARTED]);
+  if (intakeStarted) {
+    // no permitir que vuelva a "false"
+    if (plan.signals) plan.signals.noCenterNearby = true;
+    sig.noCenterNearby = true;
+
+    // y jamás volver a centros una vez iniciado intake
+    if (plan.nextStep === "OFFER_SERVICE_CENTERS") {
+      return {
+        ok: false,
+        policeHint: "POLICE: ya inició la garantía (noCenterNearby=true). No ofrezcas centros; continúa con INTAKE/CONFIRM.",
+        desiredState: "INTAKE",
+        desiredFlow: "WARRANTY",
+      };
+    }
+  }
+
   const miss = missingRequired(desiredFlow, snapshot);
 
   if (conv.lockMode === "HUMAN" && !sig.wantsBot) {
@@ -306,7 +343,13 @@ function policeCheck(params: {
 
   // ✅ En seguridad/daño/defecto, si aún no se ofrecieron centros y el cliente no dijo que no hay centro cercano,
   // el siguiente paso debe ser OFFER_SERVICE_CENTERS (a menos que sea HANDOFF).
-  if (dangerous && !sig.noCenterNearby && !protocolFlags.offeredServiceCenters && plan.nextStep !== "OFFER_SERVICE_CENTERS" && plan.nextStep !== "HANDOFF") {
+  if (
+    dangerous &&
+    !sig.noCenterNearby &&
+    !protocolFlags.offeredServiceCenters &&
+    plan.nextStep !== "OFFER_SERVICE_CENTERS" &&
+    plan.nextStep !== "HANDOFF"
+  ) {
     return {
       ok: false,
       policeHint: "POLICE: Caso de seguridad/daño/defecto. Debes dirigir a centros de servicio (OFFER_SERVICE_CENTERS con {{SERVICE_CENTER_URL}}).",
@@ -412,7 +455,6 @@ function policeCheck(params: {
     if (!r) return { ok: false, policeHint: "POLICE: HANDOFF requiere handoff.reason corto." };
   }
 
-  
   // Consistency guard: if the LLM already set noCenterNearby=true, it must not ask to check centers again.
   if (plan?.signals?.noCenterNearby === true && plan?.nextStep === "OFFER_SERVICE_CENTERS") {
     return {
@@ -429,6 +471,7 @@ function policeCheck(params: {
       policeHint: "POLICE: Do not use clearKeys on CONFIRM. Keep clearKeys empty in CONFIRM.",
     };
   }
+
   return { ok: true };
 }
 
@@ -459,8 +502,14 @@ export async function ccBotCore(params: { inbound: InboundMessage; conv: Convers
     hints.push("MAX_TURNS_HANDOFF");
   }
 
+  // Enriquecimiento NO determinista: si el usuario proporcion� un CP, agregamos centros reales como hint.
+  // (No fuerza el flujo; solo evita que el LLM invente direcciones.)
   // CP puede venir del mensaje o ya existir en contexto (direccion_cp)
   const cpFromMsg = extractCpFromText(raw || "");
+  if (cpFromMsg) {
+    // Persistimos CP del cliente para siguientes turnos (p. ej. “otra opción” sin repetir CP)
+    fields.direccion_cp = cpFromMsg;
+  }
   const cpFromCtx = String(fields?.direccion_cp ?? "").trim();
   const cpForLookup = cpFromMsg || cpFromCtx;
 
@@ -489,12 +538,12 @@ export async function ccBotCore(params: { inbound: InboundMessage; conv: Convers
         );
       }
     } catch {
+      // No rompas el flujo si el fetch falla
       hints.push("SERVICE_CENTERS_FOR_CP={\"mode\":\"error\",\"centers\":[]}");
     }
   }
 
-
-  let manual = findManualContext(raw, fields);
+  let manual = await findManualContext(raw, fields);
 
   let kb: { best: { body: string; kbId: string; title: string } | null; score: number } | null = null;
   try {
@@ -512,6 +561,10 @@ export async function ccBotCore(params: { inbound: InboundMessage; conv: Convers
 
   let recentContext = buildRecentContext(fields);
 
+  // ✅ Opción B: inyectar hints de faltantes (snapshot actual) ANTES de planear
+  const hintsForPlan1 = [...hints];
+  addMissingHints(hintsForPlan1, fields);
+
   let plan: CcPlan = await llmPlanCc({
     inbound,
     conv: { ...conv, fields },
@@ -525,7 +578,7 @@ export async function ccBotCore(params: { inbound: InboundMessage; conv: Convers
       kb?.best && (kb.score || 0) >= KB_MIN_SCORE
         ? { kbId: kb.best.kbId, title: kb.best.title, body: cleanKbBody(kb.best.body), score: kb.score }
         : null,
-    hints,
+    hints: hintsForPlan1,
     protocolFlags,
     recentContext: recentContext || undefined,
   });
@@ -546,7 +599,10 @@ export async function ccBotCore(params: { inbound: InboundMessage; conv: Convers
     const recent2 = buildRecentContext(fields);
     recentContext = recent2;
 
-    manual = findManualContext(raw, fields);
+    manual = await findManualContext(raw, fields);
+
+    const hintsForPlan2 = [...hints, "SWITCH_TO_BOT"];
+    addMissingHints(hintsForPlan2, fields);
 
     plan = await llmPlanCc({
       inbound,
@@ -561,7 +617,7 @@ export async function ccBotCore(params: { inbound: InboundMessage; conv: Convers
         kb?.best && (kb.score || 0) >= KB_MIN_SCORE
           ? { kbId: kb.best.kbId, title: kb.best.title, body: cleanKbBody(kb.best.body), score: kb.score }
           : null,
-      hints: [...hints, "SWITCH_TO_BOT"],
+      hints: hintsForPlan2,
       protocolFlags: protocolFlags2,
       recentContext: recent2 || undefined,
     });
@@ -583,8 +639,11 @@ export async function ccBotCore(params: { inbound: InboundMessage; conv: Convers
     const extraHints = [...hints, chk.policeHint];
     if (desiredFlow) extraHints.push(`FORCE_FLOW:${desiredFlow}`);
 
+    // ✅ Opción B también aplica al re-plan: usa snapshot post-applyPlanFieldsSnapshot
+    addMissingHints(extraHints, desiredFields);
+
     const recent2 = buildRecentContext(desiredFields);
-    const manual2 = findManualContext(raw, desiredFields);
+    const manual2 = await findManualContext(raw, desiredFields);
     recentContext = recent2;
     manual = manual2;
 

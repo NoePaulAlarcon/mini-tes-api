@@ -26,11 +26,7 @@ const SUPPORT_REQUIRED = ["modelo", "problema"] as const;
 
 const SAFE_UPDATE_KEYS = new Set<string>(["producto", ...WARRANTY_REQUIRED, ...SUPPORT_REQUIRED]);
 
-const SAFE_TICKET_KEYS = [
-  "producto",
-  ...WARRANTY_REQUIRED,
-  ...SUPPORT_REQUIRED,
-] as const;
+const SAFE_TICKET_KEYS = ["producto", ...WARRANTY_REQUIRED, ...SUPPORT_REQUIRED] as const;
 
 function buildTicketPayload(flow: Flow, fields: Record<string, any>) {
   const payload: any = { flow };
@@ -49,10 +45,78 @@ function pushHist(fields: any, role: "U" | "B", text: string) {
   fields.__hist = arr.slice(Math.max(0, arr.length - 12));
 }
 
-
 function intakeMissing(flow: Flow, fields: Record<string, any>): string[] {
   const keys = flow === "WARRANTY" ? WARRANTY_REQUIRED : SUPPORT_REQUIRED;
   return (keys as readonly string[]).filter((k) => !String(fields?.[k] ?? "").trim());
+}
+
+/* =========================
+   ✅ Fix recomendado:
+   CONFIRM siempre muestra resumen construido desde fields
+   ========================= */
+
+function fmtAddress(fields: Record<string, any>) {
+  const calle = String(fields.direccion_calle ?? "").trim();
+  const num = String(fields.direccion_numero ?? "").trim();
+  const col = String(fields.direccion_colonia ?? "").trim();
+  const mun = String(fields.direccion_municipio ?? "").trim();
+  const edo = String(fields.direccion_estado ?? "").trim();
+  const cp = String(fields.direccion_cp ?? "").trim();
+
+  const parts = [
+    calle ? `Calle ${calle}` : "",
+    num ? `#${num}` : "",
+    col ? `Col. ${col}` : "",
+    mun,
+    edo,
+    cp ? `CP ${cp}` : "",
+  ].filter(Boolean);
+
+  return parts.join(", ");
+}
+
+function buildConfirmSummary(flow: Flow, fields: Record<string, any>) {
+  const nombre = String(fields.nombre ?? "").trim();
+  const correo = String(fields.correo ?? "").trim();
+
+  const producto = String(fields.producto ?? "").trim();
+  const modelo = String(fields.modelo ?? "").trim();
+
+  const fecha = String(fields.fecha_compra ?? "").trim();
+  const lugar = String(fields.lugar_compra ?? "").trim();
+
+  const motivo = String(fields.motivo ?? "").trim();
+  const problema = String(fields.problema ?? "").trim();
+
+  const addr = fmtAddress(fields);
+
+  const parts: string[] = [];
+  if (nombre) parts.push(`Nombre: ${nombre}`);
+  if (correo) parts.push(`Correo: ${correo}`);
+
+  if (producto || modelo) parts.push(`Producto: ${[producto, modelo].filter(Boolean).join(" ")}`.trim());
+
+  if (flow === "WARRANTY") {
+    if (fecha) parts.push(`Fecha compra: ${fecha}`);
+    if (lugar) parts.push(`Lugar: ${lugar}`);
+    if (motivo) parts.push(`Motivo/falla: ${motivo}`);
+    if (addr) parts.push(`Dirección: ${addr}`);
+  } else {
+    if (problema) parts.push(`Problema: ${problema}`);
+  }
+
+  return parts.join("; ");
+}
+
+function ensureConfirmHasSummary(flow: Flow, plan: CcPlan, fields: Record<string, any>, reply: string) {
+  if (plan.nextStep !== "CONFIRM") return reply;
+
+  const summary = buildConfirmSummary(flow, fields);
+  const prompt = "¿Confirmas que toda la información es correcta? Responde Sí o No.";
+
+  // Siempre enseñar el resumen, aunque el LLM no lo haya incluido.
+  if (summary) return `Resumen: ${summary}. ${prompt}`;
+  return prompt;
 }
 
 function applyTokens(text: string, tokens: Record<string, string>): string {
@@ -147,17 +211,18 @@ export function executePlan(params: {
     "{{HUMAN_HOURS}}": params.humanHours,
   };
 
-  const reply = stripMenuLike(applyTokens(plan.reply || "", tokens)) || "¿En qué te puedo ayudar?";
+  let reply = stripMenuLike(applyTokens(plan.reply || "", tokens)) || "¿En qué te puedo ayudar?";
+  reply = ensureConfirmHasSummary(plan.flow, plan, fields, reply);
 
   // ✅ Marca que ya hubo al menos una respuesta del bot en esta conversación (para NO repetir presentación)
   fields[INTRO_DONE] = true;
 
-// ✅ memoria corta (solo para contexto; NO va al ticket)
-const userText = String(params.inbound.text || "").replace(/[\n\r]+/g, " ").trim();
-fields.__last_user = userText.length > 260 ? userText.slice(0, 259) + "…" : userText;
-fields.__last_bot = reply;
-pushHist(fields, "U", fields.__last_user);
-pushHist(fields, "B", reply);
+  // ✅ memoria corta (solo para contexto; NO va al ticket)
+  const userText = String(params.inbound.text || "").replace(/[\n\r]+/g, " ").trim();
+  fields.__last_user = userText.length > 260 ? userText.slice(0, 259) + "…" : userText;
+  fields.__last_bot = reply;
+  pushHist(fields, "U", fields.__last_user);
+  pushHist(fields, "B", reply);
 
   // ✅ Evita contaminación entre casos:
   // En intent MANUAL, el "modelo" se usa solo para localizar el instructivo.
@@ -168,7 +233,6 @@ pushHist(fields, "B", reply);
     delete fields.problema;
     delete fields.motivo;
   }
-
 
   const handoffReason = plan.handoff?.reason ? String(plan.handoff.reason).trim() : "";
   if (plan.nextStep === "HANDOFF" || handoffReason) {

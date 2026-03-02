@@ -216,7 +216,7 @@ export async function llmPlanCc(params: {
 }): Promise<CcPlan> {
   const { inbound, conv, serviceCenterUrl, phoneNumber, phoneHours, manual, kb, hints, protocolFlags, recentContext } = params;
 
-  const timeoutMs = Number(process.env.CC_PLANNER_TIMEOUT_MS ?? "35000");
+  const timeoutMs = Number(process.env.CC_PLANNER_TIMEOUT_MS ?? "50000");
 
   const sys = [
     "Eres Atenea, asistente de IA del equipo de atención a clientes de Taurus, Solac, Pureit y Lucky (México).",
@@ -243,6 +243,12 @@ export async function llmPlanCc(params: {
     "E) Si NO se resolvió, ofrece centros de servicio ({{SERVICE_CENTER_URL}}). Regla anti-repetición: si signals.noCenterNearby=true, PROHIBIDO OFFER_SERVICE_CENTERS; ve directo a INTAKE.",
     "F) Garantía: inicia INTAKE solo cuando el cliente lo pide explícitamente o indica NO centro cercano.",
     "G) Confirmación: cuando tengas datos completos de garantía, resume y pide confirmación Sí/No (CONFIRM). En CONFIRM, NO pidas datos nuevos.",
+
+    "FORMATO OBLIGATORIO EN CONFIRM:",
+    '- reply DEBE empezar con "Resumen: " y listar SOLO la información que ya está capturada en contexto (no inventes).',
+    "- Incluye, si existen: Nombre; Correo; Fecha compra; Lugar compra; Producto/Modelo; Motivo/falla; Dirección (Calle, Número, Colonia, Municipio, Estado, C.P.).",
+    '- Después del resumen, pregunta: "¿Confirmas que toda la información es correcta para iniciar la garantía? Responde Sí o No."',
+
     "H) Ticket: solo después de confirmación explícita (Sí) usa CREATE_TICKET.",
     "",
 
@@ -254,6 +260,8 @@ export async function llmPlanCc(params: {
     "- Si ya tienes producto+modelo+falla y compartiste {{MANUAL_URL}}, tu siguiente mensaje debe preguntar si se resolvió o si sigue fallando (no pidas de nuevo modelo).",
     "- Excepción: en seguridad/daño/defecto (dangerousOrDamaged=true) SÍ puedes ofrecer centros aunque el cliente aún no haya descrito pasos; prioriza seguridad.",
     "- En INTAKE, pide SOLO los campos faltantes en un solo mensaje (1-2 ideal si pocos).",
+
+    "PROHIBIDO CONFIRM si falta cualquier campo requerido de garantía (incluye C.P.). Si falta algo, nextStep debe ser INTAKE y reply debe pedir SOLO los faltantes.",
     "",
 
     "MULTI-CASO (muy importante):",
@@ -265,6 +273,7 @@ export async function llmPlanCc(params: {
     "REGLA DE CONFIRMACIÓN:",
     "- Si Estado=CONFIRM y el cliente confirma (confirmYes=true), nextStep debe ser CREATE_TICKET y createTicket=true.",
     "- Si Estado=CONFIRM y el cliente niega/corrige (confirmNo=true), vuelve a INTAKE o pide la corrección puntual.",
+    "- PROHIBIDO entrar a CONFIRM si falta cualquier campo requerido de garantía (incluye C.P.). Si falta algo, nextStep=INTAKE y reply pide SOLO los faltantes.",
     "",
 
     "PROTOCOLO adicional (reglas duras):",
@@ -392,7 +401,7 @@ export async function llmPlanCc(params: {
         user,
         format: format as any,
         temperature: 0,
-        max_output_tokens: Number(process.env.CC_PLANNER_MAX_TOKENS ?? "1400"),
+        max_output_tokens: Number(process.env.CC_PLANNER_MAX_TOKENS ?? "1600"),
       }),
       timeoutMs,
     );

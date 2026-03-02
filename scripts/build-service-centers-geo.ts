@@ -2,340 +2,262 @@
 import fs from "node:fs";
 import path from "node:path";
 
-// -------------------- Types --------------------
-type CenterParsed = {
-  // Group header in page (e.g. "AGUASCALIENTES")
+// Builder goal: produce a geo JSON where *every* center has usable lat/lon.
+// We still keep validation metadata, but we DO NOT drop lat/lon just because a reverse state/postcode differs.
+
+type CenterGeo = {
+  name: string;
   stateGroup?: string;
-
-  // Best-effort fields (may be empty)
-  name?: string;
-  addressText?: string;
-
-  cp?: string; // "12345" (optional if missing)
-  city?: string;
-  state?: string; // normalized "real" state if possible (not "MEXICO")
-
-  phone?: string;
+  tel?: string;
   email?: string;
+  addressText?: string;
+  cp?: string;
+  city?: string;
+  state?: string;
   mapsUrl?: string;
 
-  // Raw block for future re-parsing / debugging
-  rawBlock: string;
-};
-
-type GeoHit = { lat: number; lon: number };
-
-type CenterOut = CenterParsed & {
   lat: number | null;
   lon: number | null;
-  geocodeStatus: "ok" | "fail" | "missing_cp";
-  geocodeQuery?: string;
+
+  // status here means "we have usable coordinates".
+  // - ok: lat/lon present.
+  // - fail: could not derive lat/lon.
+  geocodeStatus: "ok" | "fail";
+  geocodeSource?: "maps" | "postalcode" | "freeText" | "cache" | "none";
+  geocodeState?: string;
+  geocodePostcode?: string;
+  // soft warnings
+  geocodeWarning?: string;
 };
 
-type OutputJson = {
-  updatedAt: string;
-  sourceUrl: string;
-  centers: CenterOut[];
-  stats: {
-    parsed: number;
-    geoOk: number;
-    geoFail: number;
-    geoMissingCp: number;
-  };
-};
-
-// -------------------- Helpers --------------------
 function normalizeSpaces(s: string) {
   return s.replace(/\s+/g, " ").trim();
 }
 
-function stripScriptsAndStyles(html: string) {
+function stripTagsKeepBreaks(html: string) {
   return html
+    .replace(/&nbsp;/gi, " ")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/p>/gi, "\n")
+    .replace(/<\/li>/gi, "\n")
     .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, " ")
-    .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, " ");
-}
-
-function extractMainHtml(html: string) {
-  // Best-effort extract <main>..</main>. If not found, fallback to full html.
-  const m = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
-  return m ? m[1] : html;
-}
-
-function htmlToText(html: string) {
-  const noTags = html
-    .replace(/<\/(p|div|br|li|h1|h2|h3|h4|h5|h6|section|article|header|footer|tr|td|th)>/gi, "\n")
-    .replace(/<(p|div|br|li|h1|h2|h3|h4|h5|h6|section|article|header|footer|tr|td|th)\b[^>]*>/gi, "\n")
+    .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, " ")
     .replace(/<\/?[^>]+>/g, " ");
-  return normalizeSpaces(noTags.replace(/\n+/g, "\n")).trim();
 }
 
-function isLikelyStateHeader(line: string) {
-  const t = line.trim();
-  if (!t) return false;
-  // Uppercase (incl accents) and spaces only, length reasonable
-  if (!/^[A-ZÁÉÍÓÚÜÑ\s.]{4,40}$/.test(t)) return false;
-
-  // Avoid generic words
-  const bad = ["TEL", "CORREO", "CP", "MEXICO", "MÉXICO", "SERVICIO", "TECNICO", "TÉCNICO"];
-  if (bad.some(b => t.includes(b))) return false;
-
-  // Common MX states allowlist (helps avoid false positives)
-  const states = new Set([
-    "AGUASCALIENTES",
-    "BAJA CALIFORNIA",
-    "BAJA CALIFORNIA SUR",
-    "CAMPECHE",
-    "CHIAPAS",
-    "CHIHUAHUA",
-    "CIUDAD DE MÉXICO",
-    "CDMX",
-    "COAHUILA",
-    "COLIMA",
-    "DURANGO",
-    "ESTADO DE MÉXICO",
-    "MÉXICO",
-    "GUANAJUATO",
-    "GUERRERO",
-    "HIDALGO",
-    "JALISCO",
-    "MICHOACÁN",
-    "MICHOACAN",
-    "MORELOS",
-    "NAYARIT",
-    "NUEVO LEÓN",
-    "NUEVO LEON",
-    "OAXACA",
-    "PUEBLA",
-    "QUERÉTARO",
-    "QUERETARO",
-    "QUINTANA ROO",
-    "SAN LUIS POTOSÍ",
-    "SAN LUIS POTOSI",
-    "SINALOA",
-    "SONORA",
-    "TABASCO",
-    "TAMAULIPAS",
-    "TLAXCALA",
-    "VERACRUZ",
-    "YUCATÁN",
-    "YUCATAN",
-    "ZACATECAS",
-  ]);
-
-  const norm = t.replace(/\s+/g, " ").trim();
-  return states.has(norm);
+function toLines(html: string): string[] {
+  const text = stripTagsKeepBreaks(html);
+  return text
+    .split("\n")
+    .map((l) => normalizeSpaces(l))
+    .filter((l) => l.length > 0);
 }
 
-function safeMatch(re: RegExp, text: string): string | undefined {
-  const m = text.match(re);
-  return m?.[1] ? String(m[1]) : undefined;
+function pickAddressLine(lines: string[]): string | undefined {
+  const withCp =
+    lines.find((l) => /\bCP\b/i.test(l) && /\b\d{5}\b/.test(l)) ??
+    lines.find((l) => /\b\d{5}\b/.test(l));
+  if (withCp) return withCp;
+
+  const addrLike = lines.find((l) => /(calle|av\.?|avenida|col\.?|colonia|blvd|boulevard|km|carretera|no\.?|n[úu]m|#)/i.test(l));
+  if (addrLike) return addrLike;
+
+  const longest = [...lines].sort((a, b) => b.length - a.length)[0];
+  return longest;
 }
 
-function extractCpFromText(text: string): string | undefined {
-  const m = text.match(/\bCP\s*(\d{5})\b/i) || text.match(/\b(\d{5})\b/);
-  return m ? m[1] : undefined;
+function isMexicoWord(s?: string) {
+  const x = String(s ?? "").trim().toLowerCase();
+  return x === "mexico" || x === "méxico" || x === "mx";
 }
 
-function normalizeStateFromAddress(stateMaybe: string | undefined, stateGroup: string | undefined) {
-  const s = (stateMaybe ?? "").trim();
-  if (!s) return stateGroup;
-  const upper = s.toUpperCase();
-  if (upper === "MEXICO" || upper === "MÉXICO") return stateGroup;
-  return s;
-}
+function extractCpCityState(addr: string): { cp?: string; city?: string; state?: string } {
+  // Prefer pattern with trailing ", MEXICO" so we don't accidentally store "MEXICO" as state.
+  const m = addr.match(/\bCP\s*(\d{5})\s*,\s*([^,]{2,80})\s*,\s*([^,]{2,80})\s*,\s*M[ÉE]XICO\b/i);
+  if (m) return { cp: m[1], city: normalizeSpaces(m[2]), state: normalizeSpaces(m[3]) };
 
-function dedupKey(c: CenterParsed) {
-  const cp = (c.cp ?? "").trim();
-  const name = (c.name ?? "").trim();
-  const addr = (c.addressText ?? "").trim();
-  const stg = (c.stateGroup ?? "").trim();
-  const maps = (c.mapsUrl ?? "").trim();
-  return `${cp}|${name}|${addr}|${stg}|${maps}`.toLowerCase();
-}
+  const m2 = addr.match(/\b(\d{5})\s*,\s*([^,]{2,80})\s*,\s*([^,]{2,80})\s*,\s*M[ÉE]XICO\b/i);
+  if (m2) return { cp: m2[1], city: normalizeSpaces(m2[2]), state: normalizeSpaces(m2[3]) };
 
-// -------------------- Parse HTML into centers --------------------
-// Approach (simple & robust):
-// 1) Keep <main> only
-// 2) Find all "Ver ubicación" anchors and split into blocks
-// 3) Track current state header from nearby <h3> OR uppercase lines
-function parseCentersFromHtml(html: string): CenterParsed[] {
-  const cleaned = stripScriptsAndStyles(html);
-  const main = extractMainHtml(cleaned);
-
-  // Capture anchor info for maps/tel/mailto
-  // We'll split by the "Ver ubicación" anchor (or any maps-like link) to get a "center block".
-  const splitterRe =
-    /(<a\b[^>]*>(?:\s*Ver\s+ubicaci[oó]n\s*)<\/a>)/gi;
-
-  // If they change the label, we also accept maps.google or goo.gl/maps links as center terminators.
-  const fallbackTerminatorRe =
-    /(https?:\/\/(?:www\.)?(?:google\.[^\/]+\/maps|maps\.google\.com|goo\.gl\/maps)[^\s"'<>]+)/i;
-
-  // First try strict splitting by "Ver ubicación"
-  let parts = main.split(splitterRe).filter(Boolean);
-
-  // If that didn't really split, fallback: split by "Ver ubicación" text anywhere in plain text
-  if (parts.length <= 3) {
-    const plain = htmlToText(main);
-    // This fallback is coarse; we’ll just return a single block to avoid total failure.
-    // (Better than crashing; your logs will show parsed=1 and you’ll know template changed)
-    if (!/ver ubicaci[oó]n/i.test(plain)) {
-      return [
-        {
-          rawBlock: plain.slice(0, 2000),
-        },
-      ];
-    }
-    parts = main.split(/ver\s+ubicaci[oó]n/gi).filter(Boolean);
+  const m3 = addr.match(/\bCP\s*(\d{5})\s*,\s*([^,]{2,80})\s*,\s*([^,]{2,80})/i);
+  if (m3) {
+    const st = normalizeSpaces(m3[3]);
+    return { cp: m3[1], city: normalizeSpaces(m3[2]), state: isMexicoWord(st) ? undefined : st };
   }
 
-  const out: CenterParsed[] = [];
-  let currentStateGroup: string | undefined = undefined;
+  const m4 = addr.match(/\b(\d{5})\s*,\s*([^,]{2,80})\s*,\s*([^,]{2,80})/);
+  if (m4) {
+    const st = normalizeSpaces(m4[3]);
+    return { cp: m4[1], city: normalizeSpaces(m4[2]), state: isMexicoWord(st) ? undefined : st };
+  }
 
-  // Extract any <h3> headers from the main content (state headers are often <h3>)
-  // We'll use them as hints by scanning text lines of each block too.
-  for (let i = 0; i < parts.length; i++) {
-    const chunk = parts[i];
-    const chunkText = htmlToText(chunk);
+  const cp = addr.match(/\b(\d{5})\b/)?.[1];
+  return { cp: cp ?? undefined };
+}
 
-    // Update current state if we find a line that looks like a state header
-    const lines = chunkText.split("\n").map(l => l.trim()).filter(Boolean);
-    for (const line of lines) {
-      if (isLikelyStateHeader(line)) {
-        currentStateGroup = line.replace(/\s+/g, " ").trim();
-        break;
-      }
-    }
+function keyForCenter(c: { name?: string; cp?: string; addressText?: string }) {
+  return `${String(c.name ?? "").trim()}|${String(c.cp ?? "").trim()}|${String(c.addressText ?? "").trim()}`.toLowerCase();
+}
 
-    // We only consider "center blocks" that have some evidence of being a center:
-    // - has "Tel" or "Correo" or "CP" or a maps link or a tel/mailto
-    const hasSignals =
-      /tel[:\s]/i.test(chunkText) ||
-      /correo[:\s]/i.test(chunkText) ||
-      /\bcp\s*\d{5}\b/i.test(chunkText) ||
-      /mailto:/i.test(chunk) ||
-      /tel:/i.test(chunk) ||
-      fallbackTerminatorRe.test(chunk);
+function parseCentersFromHtml(html: string): Omit<CenterGeo, "lat" | "lon" | "geocodeStatus">[] {
+  const out: Array<any> = [];
 
-    if (!hasSignals) continue;
+  const h2re = /<h2[^>]*>([\s\S]*?)<\/h2>/gi;
+  const h2s: Array<{ idx: number; name: string }> = [];
+  let mh2: RegExpExecArray | null;
+  while ((mh2 = h2re.exec(html))) {
+    const name = normalizeSpaces(stripTagsKeepBreaks(mh2[1]));
+    h2s.push({ idx: mh2.index, name });
+  }
 
-    // Extract tel/email/maps url
-    const phoneHref = safeMatch(/href\s*=\s*["'](tel:[^"']+)["']/i, chunk);
-    const mailHref = safeMatch(/href\s*=\s*["'](mailto:[^"']+)["']/i, chunk);
+  const h3re = /<h3[^>]*>([\s\S]*?)<\/h3>/gi;
+  const h3s: Array<{ idx: number; name: string; end: number }> = [];
+  let mh3: RegExpExecArray | null;
+  while ((mh3 = h3re.exec(html))) {
+    h3s.push({ idx: mh3.index, name: normalizeSpaces(stripTagsKeepBreaks(mh3[1])), end: h3re.lastIndex });
+  }
 
-    const phone =
-      phoneHref?.replace(/^tel:/i, "").trim() ||
-      safeMatch(/\bTel[:\s]*([+\d()\-\s]{7,25})/i, chunkText);
+  for (let i = 0; i < h3s.length; i++) {
+    const cur = h3s[i];
+    const nextIdx = i + 1 < h3s.length ? h3s[i + 1].idx : html.length;
+    const blockHtml = html.slice(cur.end, nextIdx);
 
+    const lines = toLines(blockHtml);
+
+    const prevH2 = [...h2s].reverse().find((x) => x.idx < cur.idx);
+    const stateGroup = prevH2?.name;
+
+    const tel = lines.find((l) => /^tel:/i.test(l))?.replace(/^tel:\s*/i, "").trim();
+    const correoLine = lines.find((l) => /^correo:/i.test(l));
     const email =
-      mailHref?.replace(/^mailto:/i, "").trim() ||
-      safeMatch(/\bCorreo[:\s]*([^\s,;]+@[^\s,;]+)/i, chunkText);
+      (correoLine?.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0]) ??
+      (blockHtml.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0]);
 
-    // Maps URL: look for anchor href that contains google maps or has "Ver ubicación"
-    const mapsHref =
-      safeMatch(/href\s*=\s*["']([^"']*google\.[^"']*\/maps[^"']*)["']/i, chunk) ||
-      safeMatch(/href\s*=\s*["']([^"']*maps\.google\.com[^"']*)["']/i, chunk) ||
-      safeMatch(/href\s*=\s*["']([^"']*goo\.gl\/maps[^"']*)["']/i, chunk) ||
-      safeMatch(/href\s*=\s*["']([^"']+)["'][^>]*>\s*Ver\s+ubicaci[oó]n\s*<\/a>/i, chunk);
+    const addrLine = pickAddressLine(lines);
+    const { cp, city, state } = addrLine ? extractCpCityState(addrLine) : {};
 
-    // Parse CP/city/state from text line that contains CP
-    const cp = extractCpFromText(chunkText);
+    const mapsUrl =
+      (blockHtml.match(/https?:\/\/maps\.app\.goo\.gl\/[A-Za-z0-9]+/i)?.[0]) ??
+      (blockHtml.match(/https?:\/\/www\.google\.com\/maps\/[^"'<> \s]+/i)?.[0]);
 
-    // Try to extract "CP 12345, CITY, STATE, MEXICO" pattern
-    const addrLine =
-      (chunkText.match(/.{0,200}\bCP\s*\d{5}.{0,200}/i)?.[0] ?? "").trim();
-
-    let city: string | undefined;
-    let state: string | undefined;
-
-    // tolerant city/state extraction
-    const m =
-      addrLine.match(/\bCP\s*\d{5}\s*,\s*([^,]{2,80})\s*,\s*([^,]{2,80})/i) ||
-      chunkText.match(/\bCP\s*\d{5}\s*,\s*([^,]{2,80})\s*,\s*([^,]{2,80})/i);
-
-    if (m) {
-      city = normalizeSpaces(m[1] ?? "");
-      state = normalizeSpaces(m[2] ?? "");
-    }
-
-    // Name: best effort - first non-header line, not "Tel/Correo/CP/Ver ubicación"
-    let name: string | undefined;
-    for (const line of lines) {
-      const t = line.trim();
-      if (!t) continue;
-      if (isLikelyStateHeader(t)) continue;
-      if (/^tel[:\s]/i.test(t)) continue;
-      if (/^correo[:\s]/i.test(t)) continue;
-      if (/\bcp\s*\d{5}\b/i.test(t)) continue;
-      if (/ver\s+ubicaci[oó]n/i.test(t)) continue;
-      // pick the first "center-like" label
-      name = t;
-      break;
-    }
-
-    // Address text: we keep the CP line if available, else the biggest "address-ish" line
-    let addressText: string | undefined;
-    if (addrLine) addressText = normalizeSpaces(addrLine);
-    else {
-      // Try capture a long-ish line that is not Tel/Correo
-      const candidate = lines
-        .filter(l => !/^tel[:\s]/i.test(l) && !/^correo[:\s]/i.test(l))
-        .sort((a, b) => b.length - a.length)[0];
-      if (candidate && candidate.length >= 20) addressText = normalizeSpaces(candidate);
-    }
-
-    const normalizedState = normalizeStateFromAddress(state, currentStateGroup);
-
-    const center: CenterParsed = {
-      stateGroup: currentStateGroup,
-      name,
-      addressText,
+    const c = {
+      name: cur.name,
+      stateGroup,
+      tel: tel ? normalizeSpaces(tel) : undefined,
+      email: email ? String(email).trim() : undefined,
+      addressText: addrLine ? normalizeSpaces(addrLine) : undefined,
       cp,
-      city: city || undefined,
-      state: normalizedState || undefined,
-      phone: phone || undefined,
-      email: email || undefined,
-      mapsUrl: mapsHref || undefined,
-      rawBlock: chunkText,
+      city,
+      state,
+      mapsUrl,
     };
 
-    out.push(center);
+    const key = keyForCenter(c);
+    if (!out.some((x: any) => keyForCenter(x) === key)) out.push(c);
   }
 
-  // Dedup
-  const seen = new Set<string>();
-  const deduped: CenterParsed[] = [];
-  for (const c of out) {
-    const k = dedupKey(c);
-    if (seen.has(k)) continue;
-    seen.add(k);
-    deduped.push(c);
-  }
-  return deduped;
+  return out;
 }
 
-// -------------------- Fetch HTML --------------------
 async function fetchHtml(url: string): Promise<string> {
-  const ua = "mini-tes-customer-care/1.0 (service centers builder)";
-  const res = await fetch(url, { headers: { "User-Agent": ua } });
+  const res = await fetch(url, { headers: { "User-Agent": "mini-tes-customer-care/1.0" } });
   if (!res.ok) throw new Error(`fetch failed ${res.status}`);
   return await res.text();
 }
 
-// -------------------- Nominatim geocode (rate-limited) --------------------
-let _lastGeoAt = 0;
+function toNum(x: any): number | null {
+  const n = Number(x);
+  return Number.isFinite(n) ? n : null;
+}
 
+function looksLikeDefaultCdmx(lat: number, lon: number) {
+  return Math.abs(lat - 19.4326296) < 0.02 && Math.abs(lon - -99.1331785) < 0.02;
+}
+
+// ---- Nominatim (rate-limited + retries)
+let _lastGeoAt = 0;
 async function geoRateLimit(minIntervalMs: number) {
   const now = Date.now();
   const wait = Math.max(0, _lastGeoAt + minIntervalMs - now);
-  if (wait > 0) await new Promise(r => setTimeout(r, wait));
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
   _lastGeoAt = Date.now();
 }
 
-async function geocode(query: string): Promise<GeoHit | null> {
-  const minIntervalMs = Number(process.env.CC_NOMINATIM_MIN_INTERVAL_MS ?? "1100");
+async function sleep(ms: number) {
+  if (ms <= 0) return;
+  await new Promise((r) => setTimeout(r, ms));
+}
+
+function parseRetryAfterSeconds(v: string | null): number | null {
+  if (!v) return null;
+  const n = Number(String(v).trim());
+  return Number.isFinite(n) ? n : null;
+}
+
+async function nominatimFetch(url: string, headers: Record<string, string>, attempt: number): Promise<Response> {
+  const res = await fetch(url, { headers });
+  if (res.status === 429 || res.status === 503 || res.status === 504) {
+    const ra = parseRetryAfterSeconds(res.headers.get("retry-after"));
+    const backoffMs = ra !== null ? ra * 1000 : 1200 * Math.pow(2, Math.min(attempt, 3));
+    console.warn("[geo] throttled", res.status, "waiting", backoffMs, "ms");
+    await sleep(backoffMs);
+  }
+  return res;
+}
+
+type NominatimHit = { lat?: string; lon?: string; address?: { postcode?: string; state?: string } };
+
+async function nominatimSearch(url: URL): Promise<{ hit: NominatimHit | null; status: number }> {
+  const minIntervalMs = Number(process.env.CC_NOMINATIM_MIN_INTERVAL_MS ?? "2000");
   await geoRateLimit(minIntervalMs);
 
+  const contact = (process.env.CC_NOMINATIM_CONTACT ?? "").trim();
+  const ua = contact
+    ? `mini-tes-customer-care/1.0 (service centers builder; ${contact})`
+    : "mini-tes-customer-care/1.0 (service centers builder)";
+
+  const headers: Record<string, string> = {
+    "User-Agent": ua,
+    Accept: "application/json",
+    "Accept-Language": "es-MX,es;q=0.9,en;q=0.5",
+  };
+  if (contact) headers["Referer"] = contact;
+
+  let lastStatus = 0;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const res = await nominatimFetch(url.toString(), headers, attempt);
+    lastStatus = res.status;
+    if (res.ok) {
+      const data: any = await res.json();
+      const hit = Array.isArray(data) ? (data[0] as NominatimHit) : null;
+      return { hit: hit ?? null, status: lastStatus };
+    }
+    if (res.status === 429 || res.status === 503 || res.status === 504) continue;
+    break;
+  }
+
+  return { hit: null, status: lastStatus };
+}
+
+async function geocodePostalCodeMx(cp: string): Promise<{ lat: number; lon: number; state?: string; postcode?: string } | null> {
+  const url = new URL("https://nominatim.openstreetmap.org/search");
+  url.searchParams.set("postalcode", cp);
+  url.searchParams.set("country", "Mexico");
+  url.searchParams.set("format", "json");
+  url.searchParams.set("limit", "3");
+  url.searchParams.set("countrycodes", "mx");
+  url.searchParams.set("addressdetails", "1");
+
+  const { hit } = await nominatimSearch(url);
+  if (!hit) return null;
+
+  const lat = toNum(hit.lat);
+  const lon = toNum(hit.lon);
+  if (lat === null || lon === null) return null;
+  return { lat, lon, state: hit.address?.state, postcode: hit.address?.postcode };
+}
+
+async function geocodeFreeText(query: string): Promise<{ lat: number; lon: number; state?: string; postcode?: string } | null> {
   const url = new URL("https://nominatim.openstreetmap.org/search");
   url.searchParams.set("q", query);
   url.searchParams.set("format", "json");
@@ -343,150 +265,210 @@ async function geocode(query: string): Promise<GeoHit | null> {
   url.searchParams.set("countrycodes", "mx");
   url.searchParams.set("addressdetails", "1");
 
-  const contact = (process.env.CC_NOMINATIM_CONTACT ?? "").trim();
-  const ua = contact
-    ? `mini-tes-customer-care/1.0 (service centers builder; ${contact})`
-    : "mini-tes-customer-care/1.0 (service centers builder)";
+  const { hit } = await nominatimSearch(url);
+  if (!hit) return null;
 
-  const res = await fetch(url.toString(), {
-    headers: {
-      "User-Agent": ua,
-      ...(contact ? { Referer: contact } : {}),
-      Accept: "application/json",
-      "Accept-Language": "es-MX,es;q=0.9,en;q=0.5",
-    },
-  });
-
-  if (!res.ok) {
-    console.warn("[geo] http", res.status, "query=", query);
-    return null;
-  }
-
-  const data: any = await res.json();
-  const hit = Array.isArray(data) ? data[0] : null;
-
-  const lat = hit?.lat ? Number(hit.lat) : NaN;
-  const lon = hit?.lon ? Number(hit.lon) : NaN;
-  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
-
-  return { lat, lon };
+  const lat = toNum(hit.lat);
+  const lon = toNum(hit.lon);
+  if (lat === null || lon === null) return null;
+  return { lat, lon, state: hit.address?.state, postcode: hit.address?.postcode };
 }
 
-async function geocodeCenter(c: CenterParsed): Promise<{ hit: GeoHit | null; queryUsed?: string }> {
-  // 1) Best: rich query using address + CP + city/state
-  if (c.cp) {
-    const q1 = `${c.addressText ?? ""}, CP ${c.cp}, ${c.city ?? ""}, ${c.stateGroup ?? c.state ?? ""}, México`
-      .replace(/\s+/g, " ")
-      .trim();
-    const h1 = await geocode(q1);
-    if (h1) return { hit: h1, queryUsed: q1 };
-
-    // 2) CP-only fallback
-    const q2 = `${c.cp} México`;
-    const h2 = await geocode(q2);
-    if (h2) return { hit: h2, queryUsed: q2 };
-  }
-
-  // 3) No CP or CP fails: try name + city + stateGroup
-  const q3 = `${c.name ?? ""}, ${c.city ?? ""}, ${c.stateGroup ?? c.state ?? ""}, México`
-    .replace(/\s+/g, " ")
-    .trim();
-  if (q3.replace(/[, ]/g, "").length >= 8) {
-    const h3 = await geocode(q3);
-    if (h3) return { hit: h3, queryUsed: q3 };
-  }
-
-  return { hit: null };
+function parseLatLonFromUrl(u: string): { lat: number; lon: number } | null {
+  // common patterns in google maps urls
+  // 1) @lat,lon,
+  const m1 = u.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+  if (m1) return { lat: Number(m1[1]), lon: Number(m1[2]) };
+  // 2) !3dlat!4dlon
+  const m2 = u.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+  if (m2) return { lat: Number(m2[1]), lon: Number(m2[2]) };
+  // 3) q=lat,lon
+  const m3 = u.match(/[?&]q=(-?\d+\.\d+),(-?\d+\.\d+)/);
+  if (m3) return { lat: Number(m3[1]), lon: Number(m3[2]) };
+  return null;
 }
 
-// -------------------- Main --------------------
+async function resolveMapsLatLon(mapsUrl?: string): Promise<{ lat: number; lon: number } | null> {
+  if (!mapsUrl) return null;
+  try {
+    const res = await fetch(mapsUrl, {
+      redirect: "follow",
+      headers: { "User-Agent": "mini-tes-customer-care/1.0 (service centers builder maps)" },
+    });
+    // final URL after redirects
+    const finalUrl = (res as any).url ? String((res as any).url) : mapsUrl;
+    const fromUrl = parseLatLonFromUrl(finalUrl);
+    if (fromUrl && Number.isFinite(fromUrl.lat) && Number.isFinite(fromUrl.lon)) return fromUrl;
+
+    const html = await res.text().catch(() => "");
+    const m = html.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+    if (m) return { lat: Number(m[1]), lon: Number(m[2]) };
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+function loadOkCache(cacheFile: string) {
+  const byCp = new Map<string, { lat: number; lon: number; state?: string; postcode?: string }>();
+  const byKey = new Map<string, { lat: number; lon: number; state?: string; postcode?: string }>();
+
+  try {
+    if (!fs.existsSync(cacheFile)) return { byCp, byKey };
+    const raw = fs.readFileSync(cacheFile, "utf-8");
+    const json = JSON.parse(raw);
+    const entries: any[] = Array.isArray(json?.entries) ? json.entries : [];
+    for (const e of entries) {
+      if (!e) continue;
+      const lat = Number(e.lat);
+      const lon = Number(e.lon);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+      const cp = String(e.cp ?? "").trim();
+      const key = String(e.key ?? "").trim();
+      if (cp) byCp.set(cp, { lat, lon, state: e.state, postcode: e.postcode });
+      if (key) byKey.set(key, { lat, lon, state: e.state, postcode: e.postcode });
+    }
+  } catch (e: any) {
+    console.warn("[builder] could not load ok-cache:", String(e?.message ?? e ?? ""));
+  }
+  return { byCp, byKey };
+}
+
+function writeOkCache(
+  cacheFile: string,
+  byKey: Map<string, { lat: number; lon: number; state?: string; postcode?: string }>,
+  byCp: Map<string, { lat: number; lon: number; state?: string; postcode?: string }>,
+) {
+  const entries: any[] = [];
+  for (const [key, v] of byKey.entries()) {
+    entries.push({ key, cp: "", lat: v.lat, lon: v.lon, state: v.state, postcode: v.postcode });
+  }
+  for (const [cp, v] of byCp.entries()) {
+    entries.push({ key: "", cp, lat: v.lat, lon: v.lon, state: v.state, postcode: v.postcode });
+  }
+  fs.mkdirSync(path.dirname(cacheFile), { recursive: true });
+  fs.writeFileSync(cacheFile, JSON.stringify({ updatedAt: new Date().toISOString(), entries }, null, 2), "utf-8");
+}
+
 async function main() {
-  const sourceUrl =
-    process.env.CC_SERVICE_CENTER_URL ?? "https://www.taurus.com.mx/pages/servicio-tecnico";
+  const sourceUrl = process.env.CC_SERVICE_CENTER_URL ?? "https://www.taurus.com.mx/pages/servicio-tecnico";
+  const outFile = process.env.CC_SERVICE_CENTER_GEO_JSON ?? "src/modules/customerCare/serviceCenters/service-centers.geo.json";
+  const cacheFile = process.env.CC_SERVICE_CENTER_GEO_OK_CACHE ?? outFile.replace(/\.json$/i, ".ok-cache.json");
 
-  const outFile =
-    process.env.CC_SERVICE_CENTER_GEO_JSON ??
-    "src/modules/customerCare/serviceCenters/service-centers.geo.json";
+  const okCache = loadOkCache(cacheFile);
 
   console.log("[builder] fetching:", sourceUrl);
   const html = await fetchHtml(sourceUrl);
 
-  const centersParsed = parseCentersFromHtml(html);
-  console.log("[builder] parsed centers:", centersParsed.length);
+  const centers = parseCentersFromHtml(html);
+  console.log("[builder] parsed centers:", centers.length);
 
-  // Cache geocode results by CP (fast; avoids repeating Nominatim calls)
-  const geoByCp = new Map<string, GeoHit>();
+  const out: CenterGeo[] = [];
+  let ok = 0,
+    fail = 0,
+    missingCp = 0;
 
-  const out: CenterOut[] = [];
-  let ok = 0;
-  let fail = 0;
-  let missingCp = 0;
+  const okGeoByCp = new Map<string, { lat: number; lon: number; state?: string; postcode?: string }>(okCache.byCp);
+  const okGeoByKey = new Map<string, { lat: number; lon: number; state?: string; postcode?: string }>(okCache.byKey);
 
-  for (const c of centersParsed) {
-    const cp = (c.cp ?? "").trim();
+  for (const c0 of centers) {
+    const c: any = { ...c0 };
+    if (!c.cp) missingCp++;
 
-    if (!cp) {
-      missingCp++;
-      out.push({
-        ...c,
-        lat: null,
-        lon: null,
-        geocodeStatus: "missing_cp",
-      });
+    const k = keyForCenter(c);
+
+    // 0) exact key cache
+    const prevK = okGeoByKey.get(k);
+    if (prevK) {
+      ok++;
+      out.push({ ...c, lat: prevK.lat, lon: prevK.lon, geocodeStatus: "ok", geocodeSource: "cache", geocodeState: prevK.state, geocodePostcode: prevK.postcode });
+      console.log(`[builder] geo OK (key-cache) ${c.cp ?? "(no-cp)"} (${ok} ok / ${fail} fail / ${centers.length} total)`);
       continue;
     }
 
-    let geo: GeoHit | undefined = geoByCp.get(cp);
-
-    let queryUsed: string | undefined;
-    if (!geo) {
-      const r = await geocodeCenter(c);
-      queryUsed = r.queryUsed;
-      geo = r.hit ?? undefined;
-      if (geo) geoByCp.set(cp, geo);
-    }
-
-    if (!geo) {
-      fail++;
-      out.push({
-        ...c,
-        lat: null,
-        lon: null,
-        geocodeStatus: "fail",
-        geocodeQuery: queryUsed,
-      });
-      console.log(`[builder] geo FAIL ${cp} (${ok + fail + missingCp}/${centersParsed.length})`);
+    // 1) cp cache
+    if (c.cp && okGeoByCp.has(c.cp)) {
+      const g = okGeoByCp.get(c.cp)!;
+      ok++;
+      out.push({ ...c, lat: g.lat, lon: g.lon, geocodeStatus: "ok", geocodeSource: "cache", geocodeState: g.state, geocodePostcode: g.postcode });
+      console.log(`[builder] geo OK (cp-cache) ${c.cp} (${ok} ok / ${fail} fail / ${centers.length} total)`);
       continue;
     }
 
-    ok++;
-    out.push({
-      ...c,
-      lat: geo.lat,
-      lon: geo.lon,
-      geocodeStatus: "ok",
-      geocodeQuery: queryUsed,
-    });
-    console.log(`[builder] geo OK ${cp} (${ok + fail + missingCp}/${centersParsed.length})`);
+    // 2) mapsUrl (best when present)
+    const mapsHit = await resolveMapsLatLon(c.mapsUrl);
+
+    // 3) postalcode if available (do NOT discard lat/lon on mismatch; only avoid phantom CDMX)
+    let picked:
+      | { lat: number; lon: number; source: CenterGeo["geocodeSource"]; state?: string; postcode?: string; warning?: string }
+      | null = null;
+
+    if (c.cp) {
+      const r = await geocodePostalCodeMx(c.cp);
+      if (r && !looksLikeDefaultCdmx(r.lat, r.lon)) {
+        const gotPc = String(r.postcode ?? "").replace(/\D/g, "");
+        const expPc = String(c.cp);
+        const warning = gotPc && !gotPc.startsWith(expPc) ? `postcode mismatch (got ${gotPc})` : undefined;
+        picked = { lat: r.lat, lon: r.lon, source: "postalcode", state: r.state, postcode: r.postcode, warning };
+      }
+    }
+
+    // 4) free-text (if postalcode missing or phantom)
+    if (!picked) {
+      const q = `${c.addressText ?? ""}, ${c.city ?? ""}, ${c.state ?? c.stateGroup ?? ""}, México`.replace(/\s+/g, " ").trim();
+      if (q.length > 8) {
+        const r2 = await geocodeFreeText(q);
+        if (r2 && !looksLikeDefaultCdmx(r2.lat, r2.lon)) {
+          picked = { lat: r2.lat, lon: r2.lon, source: "freeText", state: r2.state, postcode: r2.postcode };
+        }
+      }
+    }
+
+    // 5) maps fallback (if nominatim fails)
+    if (!picked && mapsHit) {
+      picked = { lat: mapsHit.lat, lon: mapsHit.lon, source: "maps" };
+    }
+
+    // If we got coords but the center has no CP, attempt to fill from geocodePostcode.
+    if (picked && (!c.cp || String(c.cp).trim().length === 0)) {
+      const pc = String(picked.postcode ?? "").replace(/\D/g, "");
+      if (pc.length >= 5) c.cp = pc.slice(0, 5);
+    }
+
+    if (picked && Number.isFinite(picked.lat) && Number.isFinite(picked.lon)) {
+      ok++;
+      out.push({
+        ...c,
+        lat: picked.lat,
+        lon: picked.lon,
+        geocodeStatus: "ok",
+        geocodeSource: picked.source ?? "none",
+        geocodeState: picked.state,
+        geocodePostcode: picked.postcode,
+        geocodeWarning: picked.warning,
+      });
+
+      // promote to cache
+      okGeoByKey.set(k, { lat: picked.lat, lon: picked.lon, state: picked.state, postcode: picked.postcode });
+      if (c.cp) okGeoByCp.set(String(c.cp).trim(), { lat: picked.lat, lon: picked.lon, state: picked.state, postcode: picked.postcode });
+
+      console.log(`[builder] geo OK ${c.cp ?? "(no-cp)"} (${ok} ok / ${fail} fail / ${centers.length} total)`);
+      continue;
+    }
+
+    fail++;
+    out.push({ ...c, lat: null, lon: null, geocodeStatus: "fail", geocodeSource: "none" });
+    console.log(`[builder] geo FAIL ${c.cp ?? "(no-cp)"} (${ok} ok / ${fail} fail / ${centers.length} total)`);
   }
 
   console.log("[builder] geo ok:", ok, "geo fail:", fail, "missing cp:", missingCp);
 
-  const payload: OutputJson = {
-    updatedAt: new Date().toISOString(),
-    sourceUrl,
-    centers: out,
-    stats: {
-      parsed: centersParsed.length,
-      geoOk: ok,
-      geoFail: fail,
-      geoMissingCp: missingCp,
-    },
-  };
-
   fs.mkdirSync(path.dirname(outFile), { recursive: true });
-  fs.writeFileSync(outFile, JSON.stringify(payload, null, 2), "utf-8");
+  fs.writeFileSync(outFile, JSON.stringify({ updatedAt: new Date().toISOString(), sourceUrl, centers: out }, null, 2), "utf-8");
   console.log("[builder] wrote:", outFile);
+
+  writeOkCache(cacheFile, okGeoByKey, okGeoByCp);
+  console.log("[builder] wrote ok-cache:", cacheFile);
 }
 
 main().catch((e) => {
