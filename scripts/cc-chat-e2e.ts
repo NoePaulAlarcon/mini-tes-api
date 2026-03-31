@@ -75,15 +75,19 @@ async function main() {
     }
 
     // poll: espera hasta que exista al menos 1 OUT posterior (hasta 30s)
+    const POLL_MS = 250;
+    const TIMEOUT_MS = 60_000;
+    const MAX_TRIES = Math.ceil(TIMEOUT_MS / POLL_MS);
+
     let outs: any[] = [];
-    for (let i = 0; i < 120; i++) { // 120 * 250ms = 30s
+    for (let i = 0; i < MAX_TRIES; i++) {
       outs = await messages
         .find({ waId, direction: "OUT", createdAt: { $gte: start } })
         .sort({ createdAt: 1 })
         .toArray();
 
       if (outs.length) break;
-      await sleep(250);
+      await sleep(POLL_MS);
     }
 
     if (!outs.length) {

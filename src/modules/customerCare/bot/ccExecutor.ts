@@ -28,9 +28,26 @@ const SAFE_UPDATE_KEYS = new Set<string>(["producto", ...WARRANTY_REQUIRED, ...S
 
 const SAFE_TICKET_KEYS = ["producto", ...WARRANTY_REQUIRED, ...SUPPORT_REQUIRED] as const;
 
-function buildTicketPayload(flow: Flow, fields: Record<string, any>) {
+function allowedUpdateKeys(plan?: any): Set<string> {
+  const base = new Set<string>(SAFE_UPDATE_KEYS);
+  const dyn: string[] = Array.isArray(plan?.requiredKeys) ? plan.requiredKeys : [];
+  for (const k of dyn) {
+    const kk = typeof k === "string" ? k.trim() : "";
+    if (!kk) continue;
+    if (!/^[a-zA-Z0-9_]{1,64}$/.test(kk)) continue;
+    base.add(kk);
+  }
+  return base;
+}
+
+
+function buildTicketPayload(flow: Flow, fields: Record<string, any>, plan?: any) {
   const payload: any = { flow };
-  for (const k of SAFE_TICKET_KEYS) {
+  if (plan?.protocolId) payload.protocolId = String(plan.protocolId);
+  if (typeof plan?.ticketType !== "undefined") payload.ticketType = plan.ticketType;
+  const dynKeys: string[] = Array.isArray(plan?.requiredKeys) ? plan.requiredKeys : [];
+  const safeDyn = dynKeys.map((k)=>String(k||"").trim()).filter((k)=>!!k && /^[a-zA-Z0-9_]{1,64}$/.test(k)).slice(0,60);
+  for (const k of [...SAFE_TICKET_KEYS, ...safeDyn]) {
     const v = String((fields as any)[k] ?? "").trim();
     if (v) payload[k] = v;
   }
@@ -45,7 +62,7 @@ function pushHist(fields: any, role: "U" | "B", text: string) {
   fields.__hist = arr.slice(Math.max(0, arr.length - 12));
 }
 
-function intakeMissing(flow: Flow, fields: Record<string, any>): string[] {
+function intakeMissing(flow: Flow, fields: Record<string, any>, plan?: any): string[] {
   const keys = flow === "WARRANTY" ? WARRANTY_REQUIRED : SUPPORT_REQUIRED;
   return (keys as readonly string[]).filter((k) => !String(fields?.[k] ?? "").trim());
 }
@@ -143,9 +160,13 @@ function stripMenuLike(text: string): string {
     .trim();
 }
 
-function applyClearKeys(fields: any, clearKeys: any, nextStep?: NextStep) {
+function applyClearKeys(fields: any, clearKeys: any, nextStep?: NextStep, plan?: any) {
   // Guardrail: even if the planner makes a mistake, never clear captured fields at CONFIRM.
   if (nextStep === "CONFIRM") return;
+
+  // Only clear keys that are allowed to be written by the planner (safe keys + requiredKeys).
+  // This prevents accidental deletion of internal flags like __hist, __last_user, etc.
+  const allow = allowedUpdateKeys(plan);
 
   const effectiveClearKeys: any[] = Array.isArray(clearKeys) ? clearKeys : [];
   if (effectiveClearKeys.length === 0) return;
@@ -153,20 +174,21 @@ function applyClearKeys(fields: any, clearKeys: any, nextStep?: NextStep) {
   for (const k of effectiveClearKeys) {
     const kk = typeof k === "string" ? k.trim() : "";
     if (!kk) continue;
-    if (!SAFE_UPDATE_KEYS.has(kk)) continue;
+    if (!allow.has(kk)) continue;
     delete fields[kk];
   }
 }
 
-function applyUpdates(fields: any, updates: any) {
+function applyUpdates(fields: any, updates: any, plan?: any) {
   if (!updates) return;
+  const allow = allowedUpdateKeys(plan);
   if (Array.isArray(updates)) {
     for (const it of updates) {
       if (!it || typeof it !== "object") continue;
       const k = typeof it.key === "string" ? it.key.trim() : "";
       const v = typeof it.value === "string" ? it.value.trim() : "";
       if (!k || !v) continue;
-      if (!SAFE_UPDATE_KEYS.has(k)) continue;
+      if (!allow.has(k)) continue;
       fields[k] = v;
     }
   }
@@ -192,8 +214,8 @@ export function executePlan(params: {
 
   fields[FLOW_FLAG] = plan.flow;
 
-  applyClearKeys(fields, plan.clearKeys, plan.nextStep);
-  applyUpdates(fields, plan.updates);
+  applyClearKeys(fields, plan.clearKeys, plan.nextStep, plan);
+  applyUpdates(fields, plan.updates, plan);
 
   if (plan.nextStep === "OFFER_SERVICE_CENTERS") fields[OFFERED_SERVICE_CENTERS] = true;
   if (plan.nextStep === "SEND_MANUAL" || plan.nextStep === "ASK_MANUAL_CHECK") fields[AWAITING_MANUAL_CHECK] = true;
@@ -246,12 +268,12 @@ export function executePlan(params: {
   }
 
   if ((plan.nextStep === "CREATE_TICKET" || plan.createTicket) && conv.lockMode !== "HUMAN") {
-    const missing = intakeMissing(plan.flow, fields);
+    const missing = intakeMissing(plan.flow, fields, plan);
     if (missing.length === 0 && plan.signals?.confirmYes && (conv.state === "CONFIRM" || plan.nextStep === "CREATE_TICKET")) {
       return {
         actions: [
           { type: "reply", text: reply },
-          { type: "ticket_ready", payload: buildTicketPayload(plan.flow, fields) },
+          { type: "ticket_ready", payload: buildTicketPayload(plan.flow, fields, plan) },
         ],
         nextState: { state: "FAQ", lockMode: "HUMAN", fields: {}, missing: [], turnCount: conv.turnCount + 1 },
       };
@@ -259,7 +281,7 @@ export function executePlan(params: {
   }
 
   const nextState = nextBotStateFromStep(plan.nextStep, conv.state);
-  const missing = intakeMissing(plan.flow, fields);
+  const missing = intakeMissing(plan.flow, fields, plan);
 
   return {
     actions: [{ type: "reply", text: reply }],

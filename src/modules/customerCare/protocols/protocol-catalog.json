@@ -1,0 +1,363 @@
+{
+  "version": "2026-03-02",
+  "source": "PREGUNTAS FRECUENTES.xlsx",
+  "protocols": [
+    {
+      "protocol_id": "info_catalog_products",
+      "family": "informativo",
+      "ticket_type": null,
+      "stages": [
+        "RESPOND",
+        "CLOSE"
+      ],
+      "required_fields": [],
+      "intent_examples": [
+        "información de productos",
+        "catálogo",
+        "qué modelos manejan",
+        "dónde puedo ver los productos"
+      ],
+      "response_assets": {
+        "links": [
+          "https://www.taurus.com.mx/collections/all"
+        ]
+      },
+      "required_keys": []
+    },
+    {
+      "protocol_id": "info_store_physical",
+      "family": "informativo",
+      "ticket_type": null,
+      "stages": [
+        "RESPOND",
+        "CLOSE"
+      ],
+      "required_fields": [],
+      "intent_examples": [
+        "tienen tienda física",
+        "sucursales"
+      ],
+      "response_assets": {
+        "notes": "Se responde que la venta es en línea y se comparte sitio/redes según el texto del Excel."
+      },
+      "required_keys": []
+    },
+    {
+      "protocol_id": "info_vendors_recruitment",
+      "family": "informativo",
+      "ticket_type": "VENDOR_OR_RECRUITMENT_LEAD",
+      "stages": [
+        "RESPOND",
+        "HANDOFF",
+        "CREATE_TICKET"
+      ],
+      "required_fields": [
+        "nombre",
+        "correo",
+        "teléfono",
+        "tema (proveedor o vacante)",
+        "mensaje"
+      ],
+      "rules": {
+        "default": "Responder con correo/link; crear ticket solo si el usuario pide seguimiento humano o solicita contacto formal."
+      },
+      "required_keys": [
+        "nombre",
+        "correo",
+        "telefono",
+        "tema",
+        "mensaje"
+      ]
+    },
+    {
+      "protocol_id": "service_center_application",
+      "family": "captura_datos",
+      "ticket_type": "SERVICE_CENTER_APPLICATION",
+      "stages": [
+        "COLLECT",
+        "CONFIRM",
+        "CREATE_TICKET"
+      ],
+      "required_fields": [
+        "nombre o razón social",
+        "nombre de contacto",
+        "correo",
+        "teléfono",
+        "estado/ciudad",
+        "dirección",
+        "experiencia/actividad",
+        "mensaje"
+      ],
+      "required_keys": [
+        "razon_social",
+        "contacto_nombre",
+        "correo",
+        "telefono",
+        "estado_ciudad",
+        "direccion",
+        "experiencia",
+        "mensaje"
+      ]
+    },
+    {
+      "protocol_id": "manual_request",
+      "family": "informativo",
+      "ticket_type": null,
+      "stages": [
+        "RESPOND",
+        "CLOSE"
+      ],
+      "required_fields": [
+        "producto o modelo (si no viene en el mensaje)"
+      ],
+      "required_keys": []
+    },
+    {
+      "protocol_id": "pureit_faq",
+      "family": "informativo",
+      "ticket_type": null,
+      "stages": [
+        "RESPOND",
+        "CLOSE",
+        "HANDOFF"
+      ],
+      "required_fields": [],
+      "rules": {
+        "handoff_if": "El usuario reporta falla de seguridad, fuga, o necesita refacciones/garantía; entonces saltar a warranty/spare_parts según corresponda."
+      },
+      "required_keys": []
+    },
+    {
+      "protocol_id": "spare_parts_lookup",
+      "family": "informativo",
+      "ticket_type": null,
+      "stages": [
+        "RESPOND",
+        "CLOSE",
+        "ESCALATE"
+      ],
+      "required_fields": [
+        "modelo (si no viene)"
+      ],
+      "response_assets": {
+        "links": [
+          "https://www.taurus.com.mx/search?q=refacciones&options%5Bprefix%5D=last"
+        ]
+      },
+      "rules": {
+        "escalate_to_ticket_if": "No se encuentra en la página o el cliente no ubica el modelo/pieza."
+      },
+      "required_keys": []
+    },
+    {
+      "protocol_id": "spare_parts_request",
+      "family": "captura_datos",
+      "ticket_type": "SPARE_PARTS_REQUEST",
+      "stages": [
+        "COLLECT",
+        "CONFIRM",
+        "CREATE_TICKET"
+      ],
+      "required_fields": [
+        "modelo del producto",
+        "descripción de la pieza",
+        "foto de la pieza (si posible)",
+        "nombre",
+        "correo o whatsapp"
+      ],
+      "required_keys": [
+        "modelo",
+        "pieza_desc",
+        "pieza_foto",
+        "nombre",
+        "contacto"
+      ]
+    },
+    {
+      "protocol_id": "invoice_request",
+      "family": "captura_datos",
+      "ticket_type": "INVOICE_REQUEST",
+      "stages": [
+        "COLLECT",
+        "CONFIRM",
+        "CREATE_TICKET"
+      ],
+      "required_fields": [
+        "número de pedido",
+        "razón social",
+        "rfc",
+        "código postal fiscal",
+        "forma de pago (TDD/TDC/transferencia)",
+        "uso CFDI",
+        "régimen fiscal"
+      ],
+      "required_keys": [
+        "order_id",
+        "razon_social",
+        "rfc",
+        "cp_fiscal",
+        "forma_pago",
+        "cfdi_uso",
+        "regimen_fiscal"
+      ]
+    },
+    {
+      "protocol_id": "invoice_correction",
+      "family": "captura_datos",
+      "ticket_type": "INVOICE_CORRECTION",
+      "stages": [
+        "COLLECT",
+        "CONFIRM",
+        "CREATE_TICKET"
+      ],
+      "required_fields": [
+        "número de pedido",
+        "folio de factura (si existe)",
+        "qué está mal",
+        "dato correcto",
+        "rfc (si aplica)",
+        "razón social (si aplica)"
+      ],
+      "required_keys": [
+        "order_id",
+        "invoice_folio",
+        "what_wrong",
+        "correct_value",
+        "rfc",
+        "razon_social"
+      ]
+    },
+    {
+      "protocol_id": "bulk_quote",
+      "family": "captura_datos",
+      "ticket_type": "BULK_QUOTE",
+      "stages": [
+        "COLLECT",
+        "CONFIRM",
+        "CREATE_TICKET"
+      ],
+      "required_fields": [
+        "nombre o razón social",
+        "nombre del contacto",
+        "correo electrónico",
+        "número de contacto",
+        "producto(s) solicitado(s)",
+        "número de piezas requeridas",
+        "forma de pago",
+        "fecha estimada de entrega requerida"
+      ],
+      "response_assets": {
+        "links": [
+          "https://www.taurus.com.mx/collections/all"
+        ]
+      },
+      "required_keys": [
+        "razon_social",
+        "contacto_nombre",
+        "correo",
+        "telefono",
+        "productos",
+        "cantidad",
+        "forma_pago",
+        "fecha_entrega_requerida"
+      ]
+    },
+    {
+      "protocol_id": "order_delay",
+      "family": "captura_datos",
+      "ticket_type": "ORDER_DELAY",
+      "stages": [
+        "COLLECT",
+        "CONFIRM",
+        "CREATE_TICKET"
+      ],
+      "required_fields": [
+        "número de pedido",
+        "nombre completo del comprador"
+      ],
+      "required_keys": [
+        "order_id",
+        "buyer_name"
+      ]
+    },
+    {
+      "protocol_id": "order_shipping_info",
+      "family": "informativo",
+      "ticket_type": null,
+      "stages": [
+        "RESPOND",
+        "CLOSE"
+      ],
+      "required_fields": [
+        "número de pedido (solo si pregunta por estatus específico)"
+      ],
+      "rules": {
+        "informative": "Si pregunta tiempos: explicar procesamiento 1-2 días hábiles y envío 2-5 (según Excel). Si pide seguimiento específico, pedir número de pedido."
+      },
+      "required_keys": []
+    },
+    {
+      "protocol_id": "refund_request_no_stock",
+      "family": "captura_datos",
+      "ticket_type": "REFUND_REQUEST",
+      "stages": [
+        "COLLECT",
+        "CONFIRM",
+        "CREATE_TICKET"
+      ],
+      "required_fields": [
+        "nombre completo",
+        "número de cuenta",
+        "clabe interbancaria",
+        "institución bancaria",
+        "carátula/estado de cuenta"
+      ],
+      "required_keys": [
+        "nombre",
+        "cuenta",
+        "clabe",
+        "banco",
+        "comprobante_cuenta"
+      ]
+    },
+    {
+      "protocol_id": "warranty_claim",
+      "family": "garantia",
+      "ticket_type": "WARRANTY_CLAIM",
+      "stages": [
+        "OFFER_SERVICE_CENTERS",
+        "COLLECT",
+        "CONFIRM",
+        "CREATE_TICKET",
+        "CLOSE"
+      ],
+      "required_fields": [
+        "nombre completo",
+        "correo electrónico",
+        "fecha de compra (imagen del ticket)",
+        "lugar de compra",
+        "modelo del producto",
+        "imagen etiqueta características",
+        "motivo de la solicitud",
+        "imagen o video de la falla",
+        "dirección (calle, número, colonia, municipio, estado, C.P.)"
+      ],
+      "rules": {
+        "hard_gate": "Prohibido COLLECT/CONFIRM/CREATE_TICKET si noCenterNearby != true. Primero OFFER_SERVICE_CENTERS y pedir CP.",
+        "service_center_url": "https://www.taurus.com.mx/pages/servicio-tecnico"
+      },
+      "required_keys": [
+        "nombre",
+        "correo"
+      ]
+    }
+  ],
+  "stage_definitions": {
+    "RESPOND": "Responder información y/o links sin crear ticket.",
+    "OFFER_SERVICE_CENTERS": "Compartir link de centros y pedir CP; si el usuario no puede/ no quiere, ofrecer INTAKE.",
+    "COLLECT": "Solicitar el siguiente dato faltante para completar required_fields.",
+    "CONFIRM": "Responder con formato Resumen: ... y pedir Sí/No.",
+    "CREATE_TICKET": "Emitir ticket_ready con ticket_type + payload.",
+    "HANDOFF": "Escalar a humano si el usuario lo pide o si el caso es de riesgo/ambigüedad."
+  }
+}

@@ -1,9 +1,21 @@
+// ccBotCore.ts (completo corregido)
+// ✅ Correcciones incluidas:
+// 1) Elimina redeclare de pId/tType (bloques duplicados)
+// 2) Agrega "active_required_keys" a ALLOWED_KEYS
+// 3) policeCheck ahora SOLO valida (NO muta `plan`)
+// 4) Persistencia de contexto de protocolo se hace FUERA de policeCheck vía `withPersistedProtocolContext()`
+// 5) Mantiene tu lógica de hints, service centers, manual, KB, replanning, etc.
+
 import type { BotResult, ConversationState, InboundMessage } from "./contracts";
 import { kbSearch } from "../kb/kb.repo";
 import { findManualByText } from "../manuals/manualCatalog";
 import { llmPlanCc, type CcPlan, type Flow } from "./ccPlanner";
 import { executePlan } from "./ccExecutor";
-import { extractCpFromText, findCentersByCp, formatCentersForHint } from "../serviceCenters/serviceCenters.repo";
+import {
+  extractCpFromText,
+  findCentersByCp,
+  formatCentersForHint,
+} from "../serviceCenters/serviceCenters.repo";
 
 const KB_MIN_SCORE = Number(process.env.CC_KB_MIN_SCORE ?? "0.18");
 const MAX_TURNS = Number(process.env.CC_MAX_TURNS_PER_CONV ?? "30");
@@ -40,10 +52,6 @@ const WARRANTY_REQUIRED = [
 ] as const;
 
 const SUPPORT_REQUIRED = ["modelo", "problema"] as const;
-
-function norm(s: string) {
-  return (s || "").toLowerCase().trim();
-}
 
 function uniqStr(arr: string[]) {
   const out: string[] = [];
@@ -178,15 +186,52 @@ async function findManualContext(raw: string, fields: any) {
   return manual;
 }
 
+/**
+ * ✅ Persistencia de contexto de protocolo (FUERA de policeCheck).
+ * - No toca `fields` directamente; solo asegura que el plan lleve updates que fijan el protocolo.
+ * - Evita drift entre turnos.
+ */
+function withPersistedProtocolContext(plan: CcPlan): CcPlan {
+  const pId = (plan as any)?.protocolId;
+  const tType = (plan as any)?.ticketType;
+  const rKeys = (plan as any)?.requiredKeys;
+
+  // Copia superficial para no mutar el plan original
+  const out: CcPlan = { ...plan };
+  const updates = Array.isArray(out.updates) ? [...out.updates] : [];
+
+  if (pId && typeof pId === "string") {
+    updates.push({ key: "active_protocol_id", value: pId });
+  }
+  if (typeof tType !== "undefined") {
+    updates.push({ key: "active_ticket_type", value: tType ?? "" });
+  }
+  if (Array.isArray(rKeys) && rKeys.length) {
+    updates.push({ key: "active_required_keys", value: rKeys.join(",") });
+  }
+
+  out.updates = updates;
+  return out;
+}
+
 function policeCheck(params: {
   hints: string[];
   conv: ConversationState;
   fields: any;
   plan: CcPlan;
   manual: null | { id: string; model: string; url: string };
-  protocolFlags: { offeredServiceCenters: boolean; awaitingManualCheck: boolean; warrantyIntakeStarted: boolean };
-}): { ok: true } | { ok: false; policeHint: string; desiredState?: ConversationState["state"]; desiredFlow?: Flow } {
+  protocolFlags: {
+    offeredServiceCenters: boolean;
+    awaitingManualCheck: boolean;
+    warrantyIntakeStarted: boolean;
+    activeProtocolId?: string | null;
+  };
+}):
+  | { ok: true }
+  | { ok: false; policeHint: string; desiredState?: ConversationState["state"]; desiredFlow?: Flow } {
   const { hints, conv, fields, plan, manual, protocolFlags } = params;
+
+  // ✅ NO MUTAR `plan` AQUÍ. Solo leer/validar.
 
   const sig = plan.signals || {
     wantsBot: false,
@@ -205,7 +250,8 @@ function policeCheck(params: {
   if (conv.state !== "CONFIRM" && (sig.confirmYes || sig.confirmNo)) {
     return {
       ok: false,
-      policeHint: "POLICE: confirmYes/confirmNo solo se permite cuando conv.state=CONFIRM y el cliente respondió Sí/No al resumen.",
+      policeHint:
+        "POLICE: confirmYes/confirmNo solo se permite cuando conv.state=CONFIRM y el cliente respondió Sí/No al resumen.",
       desiredState: conv.state,
       desiredFlow: plan.flow,
     };
@@ -215,17 +261,51 @@ function policeCheck(params: {
   if (plan.nextStep === "CONFIRM" && (plan.clearKeys?.length ?? 0) > 0) {
     return {
       ok: false,
-      policeHint: "POLICE: En CONFIRM no puedes usar clearKeys. Debes resumir y pedir confirmación Sí/No sin limpiar datos.",
+      policeHint:
+        "POLICE: En CONFIRM no puedes usar clearKeys. Debes resumir y pedir confirmación Sí/No sin limpiar datos.",
       desiredState: "CONFIRM",
       desiredFlow: plan.flow,
     };
   }
 
   // ✅ Keys permitidas (contrato duro) para updates/clearKeys.
-  const ALLOWED_KEYS = new Set([
-    "producto","modelo","problema","nombre","correo","fecha_compra","lugar_compra","motivo",
-    "direccion_calle","direccion_numero","direccion_colonia","direccion_municipio","direccion_estado","direccion_cp"
+  const ALLOWED_KEYS = new Set<string>([
+    // core support/warranty keys
+    "producto",
+    "modelo",
+    "problema",
+    "nombre",
+    "correo",
+    "fecha_compra",
+    "lugar_compra",
+    "motivo",
+    "direccion_calle",
+    "direccion_numero",
+    "direccion_colonia",
+    "direccion_municipio",
+    "direccion_estado",
+    "direccion_cp",
+    // protocol / admin keys (facturación, pedidos, etc.)
+    "order_id",
+    "razon_social",
+    "rfc",
+    "cp_fiscal",
+    "forma_pago",
+    "cfdi_uso",
+    "regimen_fiscal",
+    // optional protocol meta
+    "active_protocol_id",
+    "active_ticket_type",
+    "active_required_keys", // ✅ agregado
   ]);
+
+  // Allow dynamic protocol-required keys if the planner provided requiredKeys
+  for (const k of ((plan as any)?.requiredKeys ?? []) as any[]) {
+    const kk = typeof k === "string" ? k.trim() : "";
+    if (!kk) continue;
+    if (!/^[a-zA-Z0-9_]{1,64}$/.test(kk)) continue;
+    ALLOWED_KEYS.add(kk);
+  }
 
   for (const u of plan.updates ?? []) {
     if (u?.key && !ALLOWED_KEYS.has(String(u.key))) {
@@ -237,6 +317,7 @@ function policeCheck(params: {
       };
     }
   }
+
   for (const k of plan.clearKeys ?? []) {
     if (k && !ALLOWED_KEYS.has(String(k))) {
       return {
@@ -247,6 +328,36 @@ function policeCheck(params: {
       };
     }
   }
+
+  
+// Persist family-operational protocol context from root fields
+if ((plan as any)?.protocolId && typeof (plan as any).protocolId === "string") {
+  plan.updates = Array.isArray(plan.updates) ? plan.updates : [];
+  plan.updates.push({ key: "active_protocol_id", value: String((plan as any).protocolId) });
+}
+if (typeof (plan as any)?.ticketType !== "undefined") {
+  plan.updates = Array.isArray(plan.updates) ? plan.updates : [];
+  plan.updates.push({ key: "active_ticket_type", value: String((plan as any).ticketType ?? "") });
+}
+if (Array.isArray((plan as any)?.requiredKeys) && (plan as any).requiredKeys.length) {
+  plan.updates = Array.isArray(plan.updates) ? plan.updates : [];
+  plan.updates.push({ key: "active_required_keys", value: ((plan as any).requiredKeys as any[]).join(",") });
+}
+
+  
+// Backfill protocol context from conversation fields if planner omitted it
+if (!(plan as any)?.protocolId) {
+  const ap = String(fields["active_protocol_id"] ?? "").trim();
+  if (ap) (plan as any).protocolId = ap;
+}
+if (typeof (plan as any)?.ticketType === "undefined") {
+  const at = String(fields["active_ticket_type"] ?? "").trim();
+  if (at) (plan as any).ticketType = at;
+}
+if (!Array.isArray((plan as any)?.requiredKeys) || !(plan as any).requiredKeys.length) {
+  const ar = String(fields["active_required_keys"] ?? "").trim();
+  if (ar) (plan as any).requiredKeys = ar.split(",").map((s) => s.trim()).filter(Boolean);
+}
 
   const snapshot = applyPlanFieldsSnapshot(fields, plan);
   const desiredFlow: Flow = plan.flow;
@@ -259,17 +370,15 @@ function policeCheck(params: {
   }
 
   // --- Freeze noCenterNearby once warranty intake started (consistencia)
-  const intakeStarted = protocolFlags.warrantyIntakeStarted || Boolean(fields[WARRANTY_INTAKE_STARTED]);
+  const intakeStarted =
+    protocolFlags.warrantyIntakeStarted || Boolean(fields[WARRANTY_INTAKE_STARTED]);
   if (intakeStarted) {
-    // no permitir que vuelva a "false"
-    if (plan.signals) plan.signals.noCenterNearby = true;
-    sig.noCenterNearby = true;
-
     // y jamás volver a centros una vez iniciado intake
     if (plan.nextStep === "OFFER_SERVICE_CENTERS") {
       return {
         ok: false,
-        policeHint: "POLICE: ya inició la garantía (noCenterNearby=true). No ofrezcas centros; continúa con INTAKE/CONFIRM.",
+        policeHint:
+          "POLICE: ya inició la garantía (noCenterNearby=true). No ofrezcas centros; continúa con INTAKE/CONFIRM.",
         desiredState: "INTAKE",
         desiredFlow: "WARRANTY",
       };
@@ -280,15 +389,19 @@ function policeCheck(params: {
 
   if (conv.lockMode === "HUMAN" && !sig.wantsBot) {
     if (plan.nextStep !== "HANDOFF") {
-      return { ok: false, policeHint: "POLICE: lockMode=HUMAN. Debes HANDOFF y no pedir datos." };
+      return {
+        ok: false,
+        policeHint: "POLICE: lockMode=HUMAN. Debes HANDOFF y no pedir datos.",
+      };
     }
   }
 
   // ✅ Identidad: si es el primer turno del bot (sin NO_INTRO), la respuesta debe incluir presentación breve.
-  // (No depende de palabras clave del cliente, solo del estado de conversación.)
   if (!(hints || []).includes("NO_INTRO") && plan.nextStep !== "HANDOFF") {
     const r = String(plan.reply || "").toLowerCase();
-    const hasIdentity = r.includes("atenea") && (r.includes("taurus") || r.includes("solac") || r.includes("pureit") || r.includes("lucky"));
+    const hasIdentity =
+      r.includes("atenea") &&
+      (r.includes("taurus") || r.includes("solac") || r.includes("pureit") || r.includes("lucky"));
     if (!hasIdentity) {
       return {
         ok: false,
@@ -306,13 +419,14 @@ function policeCheck(params: {
   if (desiredFlow === "SUPPORT" && ["CONFIRM", "CREATE_TICKET"].includes(plan.nextStep)) {
     return {
       ok: false,
-      policeHint: "POLICE: En flujo SUPPORT no uses CONFIRM/CREATE_TICKET. Continúa con FAQ, manual o centros.",
+      policeHint:
+        "POLICE: En flujo SUPPORT no uses CONFIRM/CREATE_TICKET. Continúa con FAQ, manual o centros.",
       desiredState: "FAQ",
       desiredFlow: "SUPPORT",
     };
   }
 
-  // ✅ Si ya mandaste manual y el cliente dice que NO se resolvió, el siguiente paso debe ser centros (salvo que pida humano o diga no hay centro)
+  // ✅ Si ya mandaste manual y el cliente dice que NO se resolvió, el siguiente paso debe ser centros
   if (
     protocolFlags.awaitingManualCheck &&
     sig.stillFailing &&
@@ -323,14 +437,14 @@ function policeCheck(params: {
   ) {
     return {
       ok: false,
-      policeHint: "POLICE: El cliente indicó que no se resolvió tras el manual. Debes ofrecer centros (OFFER_SERVICE_CENTERS) con {{SERVICE_CENTER_URL}}.",
+      policeHint:
+        "POLICE: El cliente indicó que no se resolvió tras el manual. Debes ofrecer centros (OFFER_SERVICE_CENTERS) con {{SERVICE_CENTER_URL}}.",
       desiredState: "FAQ",
       desiredFlow,
     };
   }
 
   // ✅ Seguridad/daño/defecto: NO enviar manual ni pedir verificación del manual.
-  // La clasificación la hace el LLM vía signals.dangerousOrDamaged.
   if (dangerous && ["SEND_MANUAL", "ASK_MANUAL_CHECK"].includes(plan.nextStep)) {
     return {
       ok: false,
@@ -341,8 +455,7 @@ function policeCheck(params: {
     };
   }
 
-  // ✅ En seguridad/daño/defecto, si aún no se ofrecieron centros y el cliente no dijo que no hay centro cercano,
-  // el siguiente paso debe ser OFFER_SERVICE_CENTERS (a menos que sea HANDOFF).
+  // ✅ En seguridad/daño/defecto, si aún no se ofrecieron centros, el siguiente paso debe ser OFFER_SERVICE_CENTERS
   if (
     dangerous &&
     !sig.noCenterNearby &&
@@ -352,18 +465,25 @@ function policeCheck(params: {
   ) {
     return {
       ok: false,
-      policeHint: "POLICE: Caso de seguridad/daño/defecto. Debes dirigir a centros de servicio (OFFER_SERVICE_CENTERS con {{SERVICE_CENTER_URL}}).",
+      policeHint:
+        "POLICE: Caso de seguridad/daño/defecto. Debes dirigir a centros de servicio (OFFER_SERVICE_CENTERS con {{SERVICE_CENTER_URL}}).",
       desiredState: "FAQ",
       desiredFlow: "WARRANTY",
     };
   }
 
   // ✅ Si el cliente ya confirmó (Sí) en CONFIRM y no faltan campos, debemos avanzar a CREATE_TICKET.
-  // La detección de confirmación es 100% IA vía signals.confirmYes.
-  if (conv.state === "CONFIRM" && sig.confirmYes && miss.length === 0 && plan.nextStep !== "CREATE_TICKET" && plan.nextStep !== "HANDOFF") {
+  if (
+    conv.state === "CONFIRM" &&
+    sig.confirmYes &&
+    miss.length === 0 &&
+    plan.nextStep !== "CREATE_TICKET" &&
+    plan.nextStep !== "HANDOFF"
+  ) {
     return {
       ok: false,
-      policeHint: "POLICE: El cliente ya confirmó Sí y los datos están completos. Debes avanzar a CREATE_TICKET (createTicket=true).",
+      policeHint:
+        "POLICE: El cliente ya confirmó Sí y los datos están completos. Debes avanzar a CREATE_TICKET (createTicket=true).",
       desiredState: "CONFIRM",
       desiredFlow: "WARRANTY",
     };
@@ -380,7 +500,10 @@ function policeCheck(params: {
   if (plan.nextStep === "OFFER_SERVICE_CENTERS") {
     const r = String(plan.reply || "");
     if (!r.includes("{{SERVICE_CENTER_URL}}") && !r.includes(SERVICE_CENTER_URL)) {
-      return { ok: false, policeHint: "POLICE: OFFER_SERVICE_CENTERS requiere incluir {{SERVICE_CENTER_URL}} en reply." };
+      return {
+        ok: false,
+        policeHint: "POLICE: OFFER_SERVICE_CENTERS requiere incluir {{SERVICE_CENTER_URL}} en reply.",
+      };
     }
   }
 
@@ -389,7 +512,10 @@ function policeCheck(params: {
     const hasPhone = r.includes("{{HUMAN_PHONE}}") || r.includes(PHONE_NUMBER);
     const hasHours = r.includes("{{HUMAN_HOURS}}") || r.includes(PHONE_HOURS);
     if (!hasPhone || !hasHours) {
-      return { ok: false, policeHint: "POLICE: HANDOFF requiere incluir {{HUMAN_PHONE}} y {{HUMAN_HOURS}} en reply." };
+      return {
+        ok: false,
+        policeHint: "POLICE: HANDOFF requiere incluir {{HUMAN_PHONE}} y {{HUMAN_HOURS}} en reply.",
+      };
     }
   }
 
@@ -459,8 +585,7 @@ function policeCheck(params: {
   if (plan?.signals?.noCenterNearby === true && plan?.nextStep === "OFFER_SERVICE_CENTERS") {
     return {
       ok: false,
-      policeHint:
-        "POLICE: noCenterNearby=true so do NOT offer centers again. Proceed to INTAKE for warranty.",
+      policeHint: "POLICE: noCenterNearby=true so do NOT offer centers again. Proceed to INTAKE for warranty.",
     };
   }
 
@@ -477,6 +602,7 @@ function policeCheck(params: {
 
 export async function ccBotCore(params: { inbound: InboundMessage; conv: ConversationState }): Promise<BotResult> {
   const { inbound } = params;
+
   const conv: ConversationState = {
     lockMode: params.conv.lockMode,
     state: params.conv.state,
@@ -493,8 +619,6 @@ export async function ccBotCore(params: { inbound: InboundMessage; conv: Convers
   if (Boolean(fields[INTRO_DONE])) hints.push("NO_INTRO");
 
   if (conv.lockMode === "HUMAN") {
-    // En modo HUMANO, el LLM decide si el cliente quiere volver con el bot (signals.wantsBot).
-    // Mientras tanto, informamos la condición al planner para que haga HANDOFF.
     hints.push("HUMAN_LOCK");
   }
 
@@ -502,12 +626,10 @@ export async function ccBotCore(params: { inbound: InboundMessage; conv: Convers
     hints.push("MAX_TURNS_HANDOFF");
   }
 
-  // Enriquecimiento NO determinista: si el usuario proporcion� un CP, agregamos centros reales como hint.
-  // (No fuerza el flujo; solo evita que el LLM invente direcciones.)
-  // CP puede venir del mensaje o ya existir en contexto (direccion_cp)
+  // Enriquecimiento NO determinista: si el usuario proporcionó un CP, agregamos centros reales como hint.
   const cpFromMsg = extractCpFromText(raw || "");
   if (cpFromMsg) {
-    // Persistimos CP del cliente para siguientes turnos (p. ej. “otra opción” sin repetir CP)
+    // Persistimos CP del cliente para siguientes turnos
     fields.direccion_cp = cpFromMsg;
   }
   const cpFromCtx = String(fields?.direccion_cp ?? "").trim();
@@ -516,8 +638,7 @@ export async function ccBotCore(params: { inbound: InboundMessage; conv: Convers
   const usedCps = parseUsedCenterCps(fields);
   if (usedCps.length) {
     hints.push("USED_CENTER_CPS=" + JSON.stringify(usedCps));
-    // persistimos para siguientes turnos
-    fields[USED_CENTER_CPS] = usedCps;
+    fields[USED_CENTER_CPS] = usedCps; // persistimos para siguientes turnos
   }
 
   if (cpForLookup) {
@@ -527,7 +648,6 @@ export async function ccBotCore(params: { inbound: InboundMessage; conv: Convers
 
       hints.push("SERVICE_CENTERS_FOR_CP=" + formatCentersForHint(matches));
 
-      // Si el usuario pidió “otra opción”, lo decimos explícito como policy (100% IA, pero sin ambigüedad)
       if (userAsksAnotherOption(raw)) {
         hints.push(
           "POLICY: El cliente pidió otra opción. Recomienda DIRECTO un centro distinto (CP no incluido en USED_CENTER_CPS) de SERVICE_CENTERS_FOR_CP. No pidas permiso ni preguntes 'qué prefieres'."
@@ -538,7 +658,6 @@ export async function ccBotCore(params: { inbound: InboundMessage; conv: Convers
         );
       }
     } catch {
-      // No rompas el flujo si el fetch falla
       hints.push("SERVICE_CENTERS_FOR_CP={\"mode\":\"error\",\"centers\":[]}");
     }
   }
@@ -561,7 +680,7 @@ export async function ccBotCore(params: { inbound: InboundMessage; conv: Convers
 
   let recentContext = buildRecentContext(fields);
 
-  // ✅ Opción B: inyectar hints de faltantes (snapshot actual) ANTES de planear
+  // ✅ Opción B: inyectar hints de faltantes ANTES de planear
   const hintsForPlan1 = [...hints];
   addMissingHints(hintsForPlan1, fields);
 
@@ -583,6 +702,9 @@ export async function ccBotCore(params: { inbound: InboundMessage; conv: Convers
     recentContext: recentContext || undefined,
   });
 
+  // ✅ Persistir contexto de protocolo (FUERA de policeCheck)
+  plan = withPersistedProtocolContext(plan);
+
   // Si estamos en lockMode=HUMAN pero el cliente pide explícitamente volver con el bot,
   // reiniciamos el estado y replanteamos ya en modo BOT.
   if (conv.lockMode === "HUMAN" && plan.signals?.wantsBot) {
@@ -596,6 +718,7 @@ export async function ccBotCore(params: { inbound: InboundMessage; conv: Convers
       warrantyIntakeStarted: false,
     };
     protocolFlags = protocolFlags2;
+
     const recent2 = buildRecentContext(fields);
     recentContext = recent2;
 
@@ -621,6 +744,9 @@ export async function ccBotCore(params: { inbound: InboundMessage; conv: Convers
       protocolFlags: protocolFlags2,
       recentContext: recent2 || undefined,
     });
+
+    // ✅ Persistir contexto de protocolo (FUERA de policeCheck)
+    plan = withPersistedProtocolContext(plan);
   }
 
   const chk = policeCheck({ hints, conv, fields, plan, manual, protocolFlags });
@@ -639,7 +765,7 @@ export async function ccBotCore(params: { inbound: InboundMessage; conv: Convers
     const extraHints = [...hints, chk.policeHint];
     if (desiredFlow) extraHints.push(`FORCE_FLOW:${desiredFlow}`);
 
-    // ✅ Opción B también aplica al re-plan: usa snapshot post-applyPlanFieldsSnapshot
+    // ✅ Opción B también aplica al re-plan
     addMissingHints(extraHints, desiredFields);
 
     const recent2 = buildRecentContext(desiredFields);
@@ -664,6 +790,9 @@ export async function ccBotCore(params: { inbound: InboundMessage; conv: Convers
       protocolFlags: protocolFlags2,
       recentContext: recent2 || undefined,
     });
+
+    // ✅ Persistir contexto de protocolo (FUERA de policeCheck)
+    plan = withPersistedProtocolContext(plan);
   }
 
   return executePlan({

@@ -31,6 +31,10 @@ export type CcSignals = {
 export type CcPlan = {
   intent: CcIntent;
   flow: Flow;
+  // family-operational root fields (always present)
+  protocolId: string;
+  ticketType: string | null;
+  requiredKeys: string[];
   nextStep: NextStep;
   reply: string;
   updates: Array<{ key: string; value: string }>;
@@ -43,10 +47,28 @@ export type CcPlan = {
 const CC_PLAN_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["intent", "flow", "nextStep", "reply", "updates", "clearKeys", "signals", "createTicket", "handoff"],
+  required: [
+    "intent",
+    "flow",
+    "nextStep",
+    "reply",
+    "updates",
+    "clearKeys",
+    "signals",
+    "createTicket",
+    "handoff",
+    // family-operational root fields (always present)
+    "protocolId",
+    "ticketType",
+    "requiredKeys",
+  ],
   properties: {
     intent: { type: "string", enum: ["SMALLTALK", "SUPPORT", "WARRANTY", "MANUAL", "FAQ", "OTHER"] },
     flow: { type: "string", enum: ["SUPPORT", "WARRANTY"] },
+    // family-operational root fields (always present)
+    protocolId: { type: "string" },
+    ticketType: { type: ["string", "null"] },
+    requiredKeys: { type: "array", items: { type: "string" } },
     nextStep: {
       type: "string",
       enum: [
@@ -187,9 +209,19 @@ function coercePlan(x: any): CcPlan {
 
   const handoffReason = obj.handoff?.reason ? String(obj.handoff.reason).replace(/[\n\r]+/g, " ").trim() : "";
 
+  // family-operational root fields (always present)
+  const protocolId = typeof obj.protocolId === "string" ? obj.protocolId : "";
+  const ticketType = typeof obj.ticketType === "string" ? obj.ticketType : null;
+  const requiredKeys: string[] = Array.isArray(obj.requiredKeys)
+    ? obj.requiredKeys.map((s: any) => (typeof s === "string" ? s.trim() : "")).filter(Boolean)
+    : [];
+
   return {
     intent,
     flow,
+    protocolId,
+    ticketType,
+    requiredKeys,
     nextStep,
     reply,
     updates,
@@ -227,6 +259,9 @@ export async function llmPlanCc(params: {
     "",
 
     "PRIORIDADES (en orden):",
+    "FACTURACIÓN (TRÁMITE ADMINISTRATIVO, NO GARANTÍA): si el cliente pide factura/CFDI/refacturación/corrección/cancelación, NO uses flow=WARRANTY ni centros de servicio. Trata el caso como un trámite del CATÁLOGO (p. ej. protocolId='invoice_request').",
+    "En TRÁMITES del catálogo: en INTAKE pide TODOS los campos faltantes de requiredKeys en UNA sola respuesta y solicita enviarlos en un solo mensaje, para agilizar.",
+    "En TRÁMITES del catálogo: cuando el cliente mande datos, extrae y llena updates con las llaves exactas de requiredKeys (ej. order_id, razon_social, rfc, cp_fiscal, forma_pago, cfdi_uso, regimen_fiscal).",
     "WARRANTY (PROTOCOLO OBLIGATORIO): si el caso implica garantía, el PRIMER paso debe ser OFFER_SERVICE_CENTERS e incluir {{SERVICE_CENTER_URL}}. Pide el CP para intentar sugerir el centro más cercano.",
     'Cuando el cliente acepte un centro (p. ej. "Ese está bien"), indícale que se comunique con ese centro porque ellos darán seguimiento a su caso; ofrece apoyar si necesita otra opción o si no hay centro viable.',
     "Solo si el cliente indica que NO hay ningún centro cercano (signals.noCenterNearby=true), entonces procede a INTAKE para garantía.",
@@ -346,6 +381,11 @@ export async function llmPlanCc(params: {
     `{{HUMAN_HOURS}}=${phoneHours}`,
     "",
 
+    "REGLA FUERTE (SIN TRIGGERS): Si el cliente solicita factura/CFDI (emitir, generar, refacturar, corregir, cancelar), elige el protocolo del CATÁLOGO cuya intención sea facturación (ideal: protocol_id='invoice_request') e INCLUYE SIEMPRE en tu JSON: protocolId, ticketType (si existe) y requiredKeys (required_fields).",
+    "En ese caso, NO cambies de tema aunque el cliente mencione productos; sigue recopilando los requiredKeys hasta CONFIRM y ticket.",
+    "IMPORTANTE: protocolId, ticketType y requiredKeys SON CAMPOS DE NIVEL RAÍZ del plan JSON. NUNCA los metas dentro de updates/clearKeys.",
+    "updates se usa SOLO para valores de datos del cliente (fields) como order_id, rfc, cp_fiscal, etc.",
+    "REGLA DURA: SIEMPRE incluye en el JSON de salida los campos root protocolId, ticketType y requiredKeys. Si no aplica, usa protocolId=\"\", ticketType=null, requiredKeys=[].",
     "Devuelve SOLO JSON conforme al schema, sin texto adicional.",
   ].join("\n");
 
@@ -431,6 +471,10 @@ export async function llmPlanCc(params: {
         return {
           intent: "OTHER",
           flow: "SUPPORT",
+          // family-operational root fields (always present)
+          protocolId: "",
+          ticketType: null,
+          requiredKeys: [],
           nextStep: "FAQ",
           reply: "Tuve un problema al procesar tu mensaje. ¿Me lo puedes reenviar, por favor?",
           updates: [],
